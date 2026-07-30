@@ -1,0 +1,290 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Risk Assessment - {{ project.name }}{% endblock %}
+
+{% block content %}
+<style>
+.step-pending i { transition: all 0.3s; }
+.step-active i { color: #f59e0b !important; }
+.step-active i::before { content: "\F52F"; animation: spin 1s linear infinite; display: inline-block; }
+.step-done i { color: #10b981 !important; }
+.step-done i::before { content: "\F26A"; }
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+</style>
+<div class="row mb-3">
+    <div class="col-12 d-flex justify-content-between align-items-center">
+        <div>
+            <h4 class="mb-0"><i class="bi bi-shield-exclamation me-2 text-warning"></i>Risk Assessment</h4>
+            <small class="text-muted">{{ project.name }}</small>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-warning btn-sm" id="recalculateBtn">
+                <span id="recalcBtnText"><i class="bi bi-arrow-clockwise me-1"></i>Recalculate</span>
+                <span id="recalcBtnSpinner" class="d-none">
+                    <span class="spinner-border spinner-border-sm me-1" role="status"></span>Processing...
+                </span>
+            </button>
+            <a href="{% url 'recommendations' project.id %}" class="btn btn-outline-warning btn-sm">
+                <i class="bi bi-lightbulb me-1"></i>Recommendations
+            </a>
+            <a href="{% url 'project_input' %}?project_id={{ project.id }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-pencil me-1"></i>Edit
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Score + Radar Row -->
+<div class="row g-3 mb-3">
+    <div class="col-md-3">
+        <div class="card border-secondary h-100">
+            <div class="card-body text-center py-3">
+                <div class="chart-container-sm mx-auto mb-2" style="width:140px;height:140px">
+                    <canvas id="overallScoreChart"></canvas>
+                </div>
+                <h5 class="mb-0">
+                    {% if risk.risk_level == 'low' %}
+                        <span class="text-success">LOW</span>
+                    {% elif risk.risk_level == 'medium' %}
+                        <span class="text-warning">MEDIUM</span>
+                    {% elif risk.risk_level == 'high' %}
+                        <span class="text-danger">HIGH</span>
+                    {% else %}
+                        <span class="text-danger fw-bold">CRITICAL</span>
+                    {% endif %}
+                </h5>
+                <span class="fw-bold" style="font-size:1.4rem;color:var(--text-primary)">{{ risk.overall_score }}/100</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-5">
+        <div class="card border-secondary h-100">
+            <div class="card-body py-3">
+                <h6 class="text-muted mb-1 small"><i class="bi bi-diagram-3 me-1"></i>Risk Breakdown</h6>
+                <div class="chart-container-md">
+                    <canvas id="radarChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-secondary h-100">
+            <div class="card-body py-3">
+                <h6 class="text-muted mb-2 small"><i class="bi bi-bar-chart me-1"></i>Risk Scores</h6>
+                <div class="risk-score-item mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <small class="fw-bold"><i class="bi bi-graph-up me-1 text-primary"></i>Market Risk</small>
+                        <span class="badge {% if risk.market_risk > 50 %}bg-danger{% elif risk.market_risk > 25 %}bg-warning text-dark{% else %}bg-success{% endif %} py-0">{{ risk.market_risk }}/100</span>
+                    </div>
+                    <div class="progress" style="height:8px">
+                        <div class="progress-bar {% if risk.market_risk > 50 %}bg-danger{% elif risk.market_risk > 25 %}bg-warning{% else %}bg-success{% endif %}" style="width:{{ risk.market_risk }}%"></div>
+                    </div>
+                </div>
+                <div class="risk-score-item mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <small class="fw-bold"><i class="bi bi-currency-exchange me-1 text-success"></i>Financial Risk</small>
+                        <span class="badge {% if risk.financial_risk > 50 %}bg-danger{% elif risk.financial_risk > 25 %}bg-warning text-dark{% else %}bg-success{% endif %} py-0">{{ risk.financial_risk }}/100</span>
+                    </div>
+                    <div class="progress" style="height:8px">
+                        <div class="progress-bar {% if risk.financial_risk > 50 %}bg-danger{% elif risk.financial_risk > 25 %}bg-warning{% else %}bg-success{% endif %}" style="width:{{ risk.financial_risk }}%"></div>
+                    </div>
+                </div>
+                <div class="risk-score-item mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <small class="fw-bold"><i class="bi bi-people me-1 text-warning"></i>Competitive Risk</small>
+                        <span class="badge {% if risk.competitive_risk > 50 %}bg-danger{% elif risk.competitive_risk > 25 %}bg-warning text-dark{% else %}bg-success{% endif %} py-0">{{ risk.competitive_risk }}/100</span>
+                    </div>
+                    <div class="progress" style="height:8px">
+                        <div class="progress-bar {% if risk.competitive_risk > 50 %}bg-danger{% elif risk.competitive_risk > 25 %}bg-warning{% else %}bg-success{% endif %}" style="width:{{ risk.competitive_risk }}%"></div>
+                    </div>
+                </div>
+                <div class="risk-score-item">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <small class="fw-bold"><i class="bi bi-gear me-1 text-info"></i>Operational Risk</small>
+                        <span class="badge {% if risk.operational_risk > 50 %}bg-danger{% elif risk.operational_risk > 25 %}bg-warning text-dark{% else %}bg-success{% endif %} py-0">{{ risk.operational_risk }}/100</span>
+                    </div>
+                    <div class="progress" style="height:8px">
+                        <div class="progress-bar {% if risk.operational_risk > 50 %}bg-danger{% elif risk.operational_risk > 25 %}bg-warning{% else %}bg-success{% endif %}" style="width:{{ risk.operational_risk }}%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Competitor Chart -->
+{% with competitors=project.competitors.all %}
+{% if competitors %}
+<div class="row mb-3">
+    <div class="col-12">
+        <div class="card border-secondary">
+            <div class="card-body py-3">
+                <h6 class="text-muted mb-2 small"><i class="bi bi-bar-chart me-1"></i>Competitor Market Share</h6>
+                <div class="chart-container-md">
+                    <canvas id="competitorChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endwith %}
+
+<!-- Actions -->
+<div class="row mb-3">
+    <div class="col-12 d-flex gap-2">
+        <a href="{% url 'project_input' %}?project_id={{ project.id }}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i>Back
+        </a>
+        <a href="{% url 'recommendations' project.id %}" class="btn btn-outline-success btn-sm">
+            <i class="bi bi-lightbulb me-1"></i>Recommendations
+        </a>
+    </div>
+</div>
+<!-- Loading Overlay -->
+<div id="loadingOverlay" class="d-none" style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:9999;display:flex;align-items:center;justify-content:center;">
+    <div class="text-center p-5 rounded-4" style="background:var(--bs-body-bg);min-width:360px;box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+        <div class="mb-4">
+            <div class="spinner-border text-warning" style="width:3rem;height:3rem;" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+        <h5 class="mb-3">Recalculating Risk Assessment</h5>
+        <ul class="list-unstyled text-start" id="progressSteps">
+            <li class="py-2 step-pending" data-step="market">
+                <i class="bi bi-circle me-2 text-secondary"></i>
+                <span>Analyzing market data...</span>
+            </li>
+            <li class="py-2 step-pending" data-step="financial">
+                <i class="bi bi-circle me-2 text-secondary"></i>
+                <span>Evaluating financials...</span>
+            </li>
+            <li class="py-2 step-pending" data-step="competitive">
+                <i class="bi bi-circle me-2 text-secondary"></i>
+                <span>Assessing competition...</span>
+            </li>
+            <li class="py-2 step-pending" data-step="finalize">
+                <i class="bi bi-circle me-2 text-secondary"></i>
+                <span>Computing risk score...</span>
+            </li>
+        </ul>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function getGC() {
+    return document.documentElement.getAttribute('data-bs-theme') === 'light'
+        ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.1)';
+}
+function getTC() {
+    return document.documentElement.getAttribute('data-bs-theme') === 'light'
+        ? '#6b7280' : '#9ca3af';
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const overallCtx = document.getElementById('overallScoreChart');
+    if (overallCtx) {
+        new Chart(overallCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Risk', ''],
+                datasets: [{
+                    data: [{{ risk.overall_score }}, {{ 100|floatformat:0 }}-{{ risk.overall_score }}],
+                    backgroundColor: [
+                        {% if risk.overall_score < 25 %}'#22c55e'{% elif risk.overall_score < 50 %}'#eab308'{% elif risk.overall_score < 75 %}'#ef4444'{% else %}'#dc2626'{% endif %},
+                        'rgba(128,128,128,0.1)'
+                    ],
+                    borderWidth: 0,
+                    cutout: '78%',
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { enabled: false } } }
+        });
+    }
+
+    const radarCtx = document.getElementById('radarChart');
+    if (radarCtx) {
+        new Chart(radarCtx, {
+            type: 'radar',
+            data: {
+                labels: ['Market', 'Financial', 'Competitive', 'Operational'],
+                datasets: [{
+                    data: [{{ risk.market_risk }}, {{ risk.financial_risk }}, {{ risk.competitive_risk }}, {{ risk.operational_risk }}],
+                    backgroundColor: 'rgba(245,158,11,0.2)',
+                    borderColor: '#f59e0b',
+                    borderWidth: 2,
+                    pointBackgroundColor: '#f59e0b',
+                    pointRadius: 3,
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                scales: { r: { beginAtZero: true, max: 100, grid: { color: getGC() }, ticks: { display: false }, pointLabels: { color: getTC(), font: { size: 10 } }, angleLines: { color: getGC() } } },
+                plugins: { legend: { display: false } }
+            }
+        });
+    }
+
+    const compCtx = document.getElementById('competitorChart');
+    if (compCtx) {
+        const names = [{% for c in competitors %}"{{ c.name|escapejs }}",{% endfor %}];
+        const shares = [{% for c in competitors %}{{ c.market_share|floatformat:2 }},{% endfor %}];
+        const colors = ['#3b82f6','#f59e0b','#10b981','#ef4444','#8b5cf6','#ec4899','#06b6d4','#84cc16'];
+        new Chart(compCtx, {
+            type: 'bar',
+            data: { labels: names, datasets: [{ data: shares, backgroundColor: colors.slice(0, names.length), borderRadius: 4, borderWidth: 0 }] },
+            options: {
+                responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+                scales: {
+                    x: { beginAtZero: true, max: 100, grid: { color: getGC() }, ticks: { color: getTC(), font: { size: 10 }, callback: v => v+'%' } },
+                    y: { grid: { display: false }, ticks: { color: getTC(), font: { size: 10 } } }
+                },
+                plugins: { legend: { display: false } }
+            }
+        });
+    }
+
+    // Recalculate button loading animation
+    document.getElementById('recalculateBtn').addEventListener('click', function() {
+        var overlay = document.getElementById('loadingOverlay');
+        overlay.classList.remove('d-none');
+        overlay.style.display = 'flex';
+        document.getElementById('recalculateBtn').disabled = true;
+
+        var steps = [
+            { el: document.querySelector('[data-step="market"]'), delay: 400 },
+            { el: document.querySelector('[data-step="financial"]'), delay: 1500 },
+            { el: document.querySelector('[data-step="competitive"]'), delay: 3000 },
+            { el: document.querySelector('[data-step="finalize"]'), delay: 4500 }
+        ];
+
+        function markStep(stepEl, state) {
+            stepEl.querySelectorAll('i').forEach(function(icon) { icon.className = 'bi me-2'; });
+            stepEl.className = 'py-2 step-' + state;
+        }
+
+        steps.forEach(function(s) { markStep(s.el, 'pending'); });
+
+        steps.forEach(function(s) {
+            setTimeout(function() {
+                var prev = s.el.previousElementSibling;
+                if (prev) markStep(prev, 'done');
+                markStep(s.el, 'active');
+            }, s.delay);
+        });
+
+        setTimeout(function() {
+            var last = steps[steps.length - 1].el;
+            markStep(last, 'done');
+            window.location.href = '{% url "risk_assessment" project.id %}?recalculate=1';
+        }, 5500);
+    });
+});
+</script>
+{% endblock %}

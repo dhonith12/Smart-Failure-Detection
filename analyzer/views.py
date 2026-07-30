@@ -1,0 +1,527 @@
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib import messages
+from django.http import JsonResponse
+from django.views.decorators.http import require_POST
+import json
+from .models import Project, MarketAnalysis, Competitor, RiskAssessment
+from .forms import ProjectForm
+
+
+def dashboard(request):
+    projects = Project.objects.all().order_by('-created_at')
+    total_projects = projects.count()
+    total_budget = sum(p.budget for p in projects)
+    risk_count = sum(1 for p in projects if hasattr(p, 'riskassessment'))
+    return render(request, 'analyzer/dashboard.html', {
+        'projects': projects,
+        'total_projects': total_projects,
+        'total_budget': total_budget,
+        'risk_count': risk_count,
+    })
+
+
+def _run_ml_predictions(project):
+    from .ml.predict import predict_market_analysis, predict_competitors
+
+    MarketAnalysis.objects.filter(project=project).delete()
+    Competitor.objects.filter(project=project).delete()
+    RiskAssessment.objects.filter(project=project).delete()
+
+    market_data = predict_market_analysis(project)
+    source = market_data.pop('source', 'dataset')
+    MarketAnalysis.objects.create(project=project, **market_data)
+
+    competitors_data = predict_competitors(project)
+    for comp in competitors_data:
+        comp.pop('source', None)
+        Competitor.objects.create(project=project, **comp)
+
+    _create_risk_assessment(project)
+
+    return source == 'live'
+
+
+def _create_risk_assessment(project):
+    market_risk = _calc_market_risk(project)
+    financial_risk = _calc_financial_risk(project)
+    competitive_risk = _calc_competitive_risk(project)
+    operational_risk = _calc_operational_risk(project)
+    overall = round((market_risk + financial_risk + competitive_risk + operational_risk) / 4, 2)
+
+    if overall < 25:
+        level = 'low'
+    elif overall < 50:
+        level = 'medium'
+    elif overall < 75:
+        level = 'high'
+    else:
+        level = 'critical'
+
+    recs = _generate_recommendations(project, overall, market_risk, financial_risk, competitive_risk, operational_risk)
+
+    RiskAssessment.objects.update_or_create(
+        project=project,
+        defaults={
+            'overall_score': overall,
+            'market_risk': market_risk,
+            'financial_risk': financial_risk,
+            'competitive_risk': competitive_risk,
+            'operational_risk': operational_risk,
+            'risk_level': level,
+            'recommendations': recs,
+        },
+    )
+
+
+def project_input(request):
+    explicit_project_id = request.GET.get('project_id')
+    if explicit_project_id:
+        project_id = explicit_project_id
+    else:
+        project_id = request.session.get('current_project_id')
+        if project_id and not request.POST:
+            request.session.pop('current_project_id', None)
+            project_id = None
+    project = None
+
+    if project_id:
+        project = get_object_or_404(Project, pk=project_id)
+        request.session['current_project_id'] = project.id
+
+    if project and request.GET.get('regenerate'):
+        try:
+            live = _run_ml_predictions(project)
+            if live:
+                messages.success(request, 'Predictions regenerated with live web data!')
+            else:
+                messages.info(request, 'Predictions regenerated using dataset (offline mode).')
+        except Exception as e:
+            messages.error(request, f'Error regenerating predictions: {str(e)}')
+        return redirect(f'/project-input/?project_id={project.id}')
+
+    if request.method == 'POST':
+        if project:
+            form = ProjectForm(request.POST, instance=project)
+        else:
+            form = ProjectForm(request.POST)
+
+        if form.is_valid():
+            project = form.save()
+            request.session['current_project_id'] = project.id
+
+            try:
+                live = _run_ml_predictions(project)
+                if live:
+                    messages.success(request, f'"{project.name}" saved with live web data!')
+                else:
+                    messages.info(request, f'"{project.name}" saved using dataset (offline mode).')
+            except Exception as e:
+                messages.warning(request, f'Project saved but prediction failed: {str(e)}')
+
+            return redirect(f'/project-input/?project_id={project.id}')
+
+    market_analysis = None
+    competitors = []
+    if project:
+        try:
+            market_analysis = project.marketanalysis
+        except MarketAnalysis.DoesNotExist:
+            pass
+        competitors = project.competitors.all()
+
+    return render(request, 'analyzer/project_input.html', {
+        'project': project,
+        'project_form': ProjectForm(instance=project) if project else ProjectForm(),
+        'market_analysis': market_analysis,
+        'competitors': competitors,
+    })
+
+
+def risk_assessment(request, project_id):
+    project = get_object_or_404(Project, pk=project_id)
+    request.session['current_project_id'] = project.id
+
+    if request.GET.get('recalculate'):
+        _create_risk_assessment(project)
+        messages.success(request, 'Risk assessment recalculated!')
+
+    risk = getattr(project, 'riskassessment', None)
+    if not risk:
+        _run_ml_predictions(project)
+        return redirect(f'/risk-assessment/{project.id}/')
+
+    return render(request, 'analyzer/risk_assessment.html', {
+        'project': project,
+        'risk': risk,
+        'competitors': project.competitors.all(),
+    })
+
+
+def recommendations(request, project_id):
+    project = get_object_or_404(Project, pk=project_id)
+    request.session['current_project_id'] = project.id
+    risk = getattr(project, 'riskassessment', None)
+    high_priority_count = 0
+    if risk and risk.recommendations:
+        high_priority_count = sum(1 for r in risk.recommendations if r.get('priority') == 'High')
+    return render(request, 'analyzer/recommendations.html', {
+        'project': project,
+        'risk': risk,
+        'high_priority_count': high_priority_count,
+    })
+
+
+def project_delete(request, project_id):
+    project = get_object_or_404(Project, pk=project_id)
+    if request.method == 'POST':
+        name = project.name
+        project.delete()
+        messages.success(request, f'Project "{name}" deleted.')
+    return redirect('dashboard')
+
+
+def _calc_market_risk(project):
+    try:
+        ma = project.marketanalysis
+        score = 0
+
+        if ma.sam > 0 and ma.som > 0:
+            som_ratio = float(ma.som) / float(ma.sam)
+            if som_ratio < 0.01:
+                score += 30
+            elif som_ratio < 0.05:
+                score += 22
+            elif som_ratio < 0.1:
+                score += 15
+            elif som_ratio < 0.2:
+                score += 8
+        else:
+            score += 25
+
+        if float(ma.growth_rate) < 0:
+            score += 25
+        elif float(ma.growth_rate) < 3:
+            score += 18
+        elif float(ma.growth_rate) < 5:
+            score += 12
+        elif float(ma.growth_rate) > 25:
+            score += 3
+
+        if float(ma.tam) < 500_000:
+            score += 20
+        elif float(ma.tam) < 1_000_000:
+            score += 15
+        elif float(ma.tam) < 5_000_000:
+            score += 10
+        elif float(ma.tam) < 10_000_000:
+            score += 5
+
+        if float(ma.sam) > 0 and float(ma.tam) > 0:
+            sam_ratio = float(ma.sam) / float(ma.tam)
+            if sam_ratio < 0.05:
+                score += 10
+            elif sam_ratio > 0.5:
+                score += 3
+
+        return min(score, 100)
+    except (MarketAnalysis.DoesNotExist, ZeroDivisionError):
+        return 50
+
+
+def _calc_financial_risk(project):
+    score = 0
+    if project.budget < 5000:
+        score += 40
+    elif project.budget < 10000:
+        score += 30
+    elif project.budget < 25000:
+        score += 22
+    elif project.budget < 50000:
+        score += 15
+    elif project.budget < 100000:
+        score += 10
+    elif project.budget < 500000:
+        score += 5
+
+    competitors = project.competitors.all()
+    if competitors:
+        avg_funding = sum(c.funding for c in competitors) / len(competitors)
+        if avg_funding > 0:
+            ratio = float(project.budget) / float(avg_funding)
+            if ratio < 0.05:
+                score += 30
+            elif ratio < 0.1:
+                score += 22
+            elif ratio < 0.25:
+                score += 15
+            elif ratio < 0.5:
+                score += 8
+            elif ratio > 2:
+                score += 3
+
+        total_funding = sum(c.funding for c in competitors)
+        if total_funding > 0:
+            share = float(project.budget) / (float(total_funding) + float(project.budget))
+            if share < 0.05:
+                score += 10
+    else:
+        score += 10
+
+    if float(project.budget) < 10000 and project.industry in ['ai_ml', 'healthtech', 'fintech', 'iot']:
+        score += 10
+
+    return min(score, 100)
+
+
+def _calc_competitive_risk(project):
+    competitors = project.competitors.all()
+    if not competitors:
+        return 35
+
+    score = 0
+    leader_count = competitors.filter(position='leader').count()
+    challenger_count = competitors.filter(position='challenger').count()
+    score += leader_count * 12
+    score += challenger_count * 6
+
+    total_market_share = sum(c.market_share for c in competitors)
+    if total_market_share > 85:
+        score += 25
+    elif total_market_share > 70:
+        score += 18
+    elif total_market_share > 50:
+        score += 12
+    elif total_market_share > 30:
+        score += 5
+
+    if len(competitors) > 5:
+        score += 8
+    elif len(competitors) > 3:
+        score += 4
+
+    avg_funding = sum(c.funding for c in competitors) / len(competitors) if competitors else 0
+    if avg_funding > 10_000_000:
+        score += 15
+    elif avg_funding > 5_000_000:
+        score += 10
+    elif avg_funding > 1_000_000:
+        score += 5
+
+    return min(score, 100)
+
+
+def _calc_operational_risk(project):
+    score = 0
+    if not project.description or len(project.description) < 50:
+        score += 25
+    elif len(project.description) < 100:
+        score += 15
+    elif len(project.description) < 200:
+        score += 8
+
+    if not project.target_market:
+        score += 20
+    elif len(project.target_market) < 20:
+        score += 10
+
+    industry_risk = {
+        'blockchain': 22, 'gaming': 18, 'iot': 16, 'space_tech': 20,
+        'ai_ml': 12, 'fintech': 16, 'healthtech': 20, 'biotech': 22,
+        'cybersecurity': 14, 'agritech': 10, 'insurtech': 14, 'proptech': 10,
+        'legaltech': 10, 'martech': 8, 'hrtech': 8,
+        'cleantech': 12, 'edtech': 8, 'saas': 6,
+        'ecommerce': 8, 'other': 12,
+    }
+    score += industry_risk.get(project.industry, 10)
+
+    model_risk = {
+        'b2b': 5, 'b2c': 8, 'b2b2c': 7,
+        'd2c': 10, 'marketplace': 12, 'two_sided': 12,
+        'subscription': 4, 'freemium': 8, 'usage_based': 6,
+        'api_saas': 5, 'advertising': 10, 'revenue_share': 8,
+        'white_label': 5, 'franchise': 8, 'aggregator': 10,
+        'on_demand': 8, 'other': 8,
+    }
+    score += model_risk.get(project.business_model, 8)
+
+    competitors = project.competitors.all()
+    if not competitors:
+        score += 10
+    elif len(competitors) == 1:
+        score += 5
+
+    return min(score, 100)
+
+
+def _generate_recommendations(project, overall, m_risk, f_risk, c_risk, o_risk):
+    recs = []
+
+    if m_risk > 60:
+        recs.append({
+            'category': 'Market',
+            'priority': 'High',
+            'title': 'Validate Market Demand Urgently',
+            'description': 'Conduct comprehensive market research with at least 100+ customer interviews. Validate product-market fit through MVP testing before committing significant resources. Survey target demographics to confirm willingness to pay.',
+        })
+    if m_risk > 40:
+        recs.append({
+            'category': 'Market',
+            'priority': 'High',
+            'title': 'Refine Market Sizing Strategy',
+            'description': 'Your SOM/SAM ratio suggests limited market capture potential. Re-evaluate your go-to-market strategy and consider focusing on underserved sub-segments where competition is lighter.',
+        })
+    if m_risk > 25:
+        recs.append({
+            'category': 'Market',
+            'priority': 'Medium',
+            'title': 'Focus on Niche Segments',
+            'description': 'Consider narrowing your target market to a specific niche where you can build defensibility. Identify 2-3 high-value customer personas and tailor your product features to their specific pain points.',
+        })
+    if m_risk > 15:
+        recs.append({
+            'category': 'Market',
+            'priority': 'Low',
+            'title': 'Monitor Market Growth Trends',
+            'description': 'Set up quarterly market research reviews to track industry growth rates, emerging trends, and shifts in customer behavior. Subscribe to industry reports from Gartner, McKinsey, or CB Insights.',
+        })
+
+    if f_risk > 60:
+        recs.append({
+            'category': 'Financial',
+            'priority': 'High',
+            'title': 'Secure Additional Funding Immediately',
+            'description': 'Your budget is critically low compared to competitors. Explore seed funding options, angel investors, government grants, or accelerator programs. Prepare a compelling pitch deck with financial projections.',
+        })
+    if f_risk > 40:
+        recs.append({
+            'category': 'Financial',
+            'priority': 'High',
+            'title': 'Develop Conservative Financial Model',
+            'description': 'Create a detailed 3-year financial model with best-case, base-case, and worst-case scenarios. Include monthly burn rate projections, runway calculations, and break-even analysis.',
+        })
+    if f_risk > 25:
+        recs.append({
+            'category': 'Financial',
+            'priority': 'Medium',
+            'title': 'Optimize Burn Rate',
+            'description': 'Focus on lean operations and prioritize high-impact spending to extend runway. Implement OKR-based budgeting, negotiate vendor contracts, and consider remote-first operations to reduce overhead.',
+        })
+    if f_risk > 15:
+        recs.append({
+            'category': 'Financial',
+            'priority': 'Low',
+            'title': 'Explore Revenue Diversification',
+            'description': 'Identify 2-3 potential revenue streams beyond your primary model. Consider partnerships, licensing, consulting services, or premium tiers to create multiple income sources.',
+        })
+
+    if c_risk > 60:
+        recs.append({
+            'category': 'Competitive',
+            'priority': 'High',
+            'title': 'Develop Strong Differentiation Strategy',
+            'description': 'Multiple strong competitors detected. Conduct a thorough SWOT analysis against each major competitor. Identify your unique value proposition and build product features that create switching costs.',
+        })
+    if c_risk > 40:
+        recs.append({
+            'category': 'Competitive',
+            'priority': 'High',
+            'title': 'Build Competitive Moats',
+            'description': 'Focus on building sustainable competitive advantages through network effects, proprietary data, exclusive partnerships, or deep domain expertise that competitors cannot easily replicate.',
+        })
+    if c_risk > 25:
+        recs.append({
+            'category': 'Competitive',
+            'priority': 'Medium',
+            'title': 'Monitor Competitor Moves',
+            'description': 'Set up automated competitor monitoring using tools like Crayon or Klue. Track their product launches, pricing changes, hiring patterns, and funding rounds. Create a monthly competitive intelligence report.',
+        })
+    if c_risk > 15:
+        recs.append({
+            'category': 'Competitive',
+            'priority': 'Low',
+            'title': 'Explore Strategic Partnerships',
+            'description': 'Identify potential complementary businesses for partnerships or integrations. Consider co-marketing arrangements, technology partnerships, or distribution agreements to expand your reach.',
+        })
+
+    if o_risk > 60:
+        recs.append({
+            'category': 'Operational',
+            'priority': 'High',
+            'title': 'Create Comprehensive Business Plan',
+            'description': 'Develop a detailed business plan with clear milestones, KPIs, and operational roadmap. Include hiring plans, technology stack decisions, and go-to-market timeline with specific deliverables.',
+        })
+    if o_risk > 40:
+        recs.append({
+            'category': 'Operational',
+            'priority': 'High',
+            'title': 'Strengthen Team and Processes',
+            'description': 'Assess critical skill gaps in your team. Prioritize hiring for key technical and business roles. Implement agile development processes, CI/CD pipelines, and regular retrospectives.',
+        })
+    if o_risk > 25:
+        recs.append({
+            'category': 'Operational',
+            'priority': 'Medium',
+            'title': 'Define Clear Milestones',
+            'description': 'Break down your roadmap into 90-day sprints with specific, measurable milestones. Set up weekly progress reviews and establish clear accountability for each deliverable.',
+        })
+    if o_risk > 15:
+        recs.append({
+            'category': 'Operational',
+            'priority': 'Low',
+            'title': 'Implement Quality Assurance',
+            'description': 'Establish quality metrics and monitoring from day one. Implement automated testing, user feedback loops, and continuous improvement processes to maintain product quality.',
+        })
+
+    if overall > 60:
+        recs.append({
+            'category': 'General',
+            'priority': 'High',
+            'title': 'Conduct Full Risk Mitigation Review',
+            'description': 'Your overall risk score is elevated. Schedule a comprehensive review session with advisors or mentors. Create a risk mitigation plan addressing each high-risk area with specific action items.',
+        })
+    elif overall > 40:
+        recs.append({
+            'category': 'General',
+            'priority': 'Medium',
+            'title': 'Establish Advisory Board',
+            'description': 'Form an advisory board with 3-5 industry experts who can provide guidance on market strategy, fundraising, and operational scaling. Meet monthly to review progress and address challenges.',
+        })
+    elif overall < 25:
+        recs.append({
+            'category': 'General',
+            'priority': 'Low',
+            'title': 'Strong Foundation - Focus on Execution',
+            'description': 'Your project shows healthy fundamentals across all dimensions. Focus on flawless execution, maintaining momentum, and scaling strategies. Consider exploring adjacent markets.',
+        })
+
+    if project.industry == 'ai_ml':
+        recs.append({
+            'category': 'Technology',
+            'priority': 'Medium' if o_risk > 30 else 'Low',
+            'title': 'AI/ML Specific: Data Strategy',
+            'description': 'Develop a robust data collection and management strategy. Ensure compliance with AI regulations, implement model monitoring, and plan for continuous training infrastructure.',
+        })
+    elif project.industry == 'fintech':
+        recs.append({
+            'category': 'Compliance',
+            'priority': 'High',
+            'title': 'FinTech Specific: Regulatory Compliance',
+            'description': 'Engage legal counsel early to navigate financial regulations. Plan for PCI DSS compliance, AML/KYC requirements, and state-by-state licensing needs.',
+        })
+    elif project.industry == 'healthtech':
+        recs.append({
+            'category': 'Compliance',
+            'priority': 'High',
+            'title': 'HealthTech Specific: HIPAA Compliance',
+            'description': 'Ensure HIPAA compliance from architecture design stage. Implement end-to-end encryption, access controls, and audit logging. Plan for FDA approval if applicable.',
+        })
+
+    if not recs:
+        recs.append({
+            'category': 'General',
+            'priority': 'Medium',
+            'title': 'Complete Your Profile for Better Insights',
+            'description': 'Add more details including a comprehensive project description for more accurate risk assessment and personalized recommendations.',
+        })
+
+    return recs

@@ -1,0 +1,300 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Recommendations - {{ project.name }}{% endblock %}
+
+{% block content %}
+<style>
+.step-pending i { transition: all 0.3s; }
+.step-active i { color: #f59e0b !important; }
+.step-active i::before { content: "\F52F"; animation: spin 1s linear infinite; display: inline-block; }
+.step-done i { color: #10b981 !important; }
+.step-done i::before { content: "\F26A"; }
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+</style>
+<div class="row mb-3">
+    <div class="col-12 d-flex justify-content-between align-items-center">
+        <div>
+            <h4 class="mb-0"><i class="bi bi-lightbulb me-2 text-warning"></i>Recommendations</h4>
+            <small class="text-muted">{{ project.name }}</small>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-warning btn-sm" id="riskAssessmentBtn">
+                <span id="raBtnText"><i class="bi bi-shield-exclamation me-1"></i>Risk Assessment</span>
+                <span id="raBtnSpinner" class="d-none">
+                    <span class="spinner-border spinner-border-sm me-1" role="status"></span>Processing...
+                </span>
+            </button>
+            <a href="{% url 'project_input' %}?project_id={{ project.id }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-pencil me-1"></i>Edit
+            </a>
+        </div>
+    </div>
+</div>
+
+{% if risk and risk.recommendations %}
+<!-- Inline Summary Stats -->
+<div class="row g-2 mb-3">
+    <div class="col-6 col-md-3">
+        <div class="card border-secondary text-center py-2">
+            <h4 class="mb-0 {% if risk.overall_score < 25 %}text-success{% elif risk.overall_score < 50 %}text-warning{% else %}text-danger{% endif %}">
+                {{ risk.overall_score }}/100
+            </h4>
+            <small class="text-muted">Risk Score</small>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-secondary text-center py-2">
+            <h4 class="mb-0 text-warning">{{ risk.recommendations|length }}</h4>
+            <small class="text-muted">Recommendations</small>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-secondary text-center py-2">
+            <h4 class="mb-0 text-danger">{{ high_priority_count }}</h4>
+            <small class="text-muted">High Priority</small>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-secondary text-center py-2">
+            <h4 class="mb-0 text-info">{{ project.competitors.count }}</h4>
+            <small class="text-muted">Competitors</small>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-3 mb-3">
+    <div class="col-md-5">
+        <div class="card border-secondary">
+            <div class="card-body py-3">
+                <h6 class="text-muted mb-2 small"><i class="bi bi-pie-chart me-1"></i>By Category</h6>
+                <div class="chart-container-md" style="height:200px">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-7">
+        <div class="card border-secondary">
+            <div class="card-body py-3">
+                <h6 class="text-muted mb-2 small"><i class="bi bi-speedometer me-1"></i>Priority Distribution</h6>
+                <div class="chart-container-md" style="height:200px">
+                    <canvas id="priorityChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recommendations List -->
+<div class="card border-secondary mb-3">
+    <div class="card-header py-2">
+        <h6 class="mb-0"><i class="bi bi-list-check me-2"></i>Strategic Recommendations</h6>
+    </div>
+    <div class="card-body p-2">
+        {% for rec in risk.recommendations %}
+        <div class="recommendation-card mb-2 p-2 px-3 rounded border border-secondary">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <div>
+                    <span class="badge bg-secondary me-1 py-0">{{ rec.category }}</span>
+                    {% if rec.priority == 'High' %}
+                        <span class="badge bg-danger py-0">High</span>
+                    {% elif rec.priority == 'Medium' %}
+                        <span class="badge bg-warning text-dark py-0">Medium</span>
+                    {% else %}
+                        <span class="badge bg-success py-0">Low</span>
+                    {% endif %}
+                </div>
+                <span class="text-muted" style="font-size:0.7rem">#{{ forloop.counter }}</span>
+            </div>
+            <h6 class="mb-1" style="font-size:0.9rem">{{ rec.title }}</h6>
+            <p class="text-muted mb-0" style="font-size:0.8rem">{{ rec.description|truncatewords:30 }}</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+{% else %}
+<!-- No Recommendations -->
+<div class="card border-secondary">
+    <div class="card-body text-center py-4">
+        <i class="bi bi-lightbulb display-4 text-muted"></i>
+        <h5 class="mt-2 text-muted">No Recommendations Available</h5>
+        <p class="text-muted small">
+            {% if not risk %}
+                Complete the risk assessment first to get personalized recommendations.
+            {% else %}
+                Add market analysis and competitor data to generate better recommendations.
+            {% endif %}
+        </p>
+        <div class="d-flex justify-content-center gap-2">
+            <a href="{% url 'risk_assessment' project.id %}" class="btn btn-warning btn-sm">
+                <i class="bi bi-shield-exclamation me-1"></i>Run Risk Assessment
+            </a>
+            <a href="{% url 'project_input' %}?project_id={{ project.id }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-pencil me-1"></i>Edit Project
+            </a>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Back -->
+<div class="row mt-3 mb-3">
+    <div class="col-12">
+        <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+        </a>
+    </div>
+</div>
+<!-- Loading Overlay -->
+<div id="loadingOverlay" class="d-none" style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:9999;display:flex;align-items:center;justify-content:center;">
+    <div class="text-center p-5 rounded-4" style="background:var(--bs-body-bg);min-width:360px;box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+        <div class="mb-4">
+            <div class="spinner-border text-warning" style="width:3rem;height:3rem;" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+        <h5 class="mb-3">Running Risk Assessment</h5>
+        <ul class="list-unstyled text-start" id="progressSteps">
+            <li class="py-2 step-pending" data-step="prepare">
+                <i class="bi bi-circle me-2 text-secondary"></i>
+                <span>Preparing analysis...</span>
+            </li>
+            <li class="py-2 step-pending" data-step="evaluate">
+                <i class="bi bi-circle me-2 text-secondary"></i>
+                <span>Evaluating risk factors...</span>
+            </li>
+            <li class="py-2 step-pending" data-step="generate">
+                <i class="bi bi-circle me-2 text-secondary"></i>
+                <span>Generating recommendations...</span>
+            </li>
+            <li class="py-2 step-pending" data-step="finalize">
+                <i class="bi bi-circle me-2 text-secondary"></i>
+                <span>Finalizing results...</span>
+            </li>
+        </ul>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function getGC() {
+    return document.documentElement.getAttribute('data-bs-theme') === 'light'
+        ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.1)';
+}
+function getTC() {
+    return document.documentElement.getAttribute('data-bs-theme') === 'light'
+        ? '#6b7280' : '#9ca3af';
+}
+
+function showLoadingOverlay(destinationUrl) {
+    var overlay = document.getElementById('loadingOverlay');
+    if (!overlay) return;
+    overlay.classList.remove('d-none');
+    overlay.style.display = 'flex';
+    var btn = document.getElementById('riskAssessmentBtn');
+    if (btn) btn.disabled = true;
+
+    var steps = [
+        { el: document.querySelector('[data-step="prepare"]'), delay: 400 },
+        { el: document.querySelector('[data-step="evaluate"]'), delay: 1500 },
+        { el: document.querySelector('[data-step="generate"]'), delay: 3000 },
+        { el: document.querySelector('[data-step="finalize"]'), delay: 4500 }
+    ];
+
+    function markStep(stepEl, state) {
+        stepEl.querySelectorAll('i').forEach(function(icon) { icon.className = 'bi me-2'; });
+        stepEl.className = 'py-2 step-' + state;
+    }
+
+    steps.forEach(function(s) { if (s.el) markStep(s.el, 'pending'); });
+
+    steps.forEach(function(s) {
+        if (!s.el) return;
+        setTimeout(function() {
+            var prev = s.el.previousElementSibling;
+            if (prev) markStep(prev, 'done');
+            markStep(s.el, 'active');
+        }, s.delay);
+    });
+
+    setTimeout(function() {
+        var last = steps[steps.length - 1].el;
+        if (last) markStep(last, 'done');
+        window.location.href = destinationUrl;
+    }, 5500);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    {% if risk and risk.recommendations %}
+    const categories = {};
+    {% for rec in risk.recommendations %}
+        categories['{{ rec.category }}'] = (categories['{{ rec.category }}'] || 0) + 1;
+    {% endfor %}
+
+    const catCtx = document.getElementById('categoryChart');
+    if (catCtx) {
+        const catColors = ['#3b82f6','#f59e0b','#10b981','#ef4444','#8b5cf6'];
+        new Chart(catCtx, {
+            type: 'doughnut',
+            data: {
+                labels: Object.keys(categories),
+                datasets: [{ data: Object.values(categories), backgroundColor: catColors.slice(0, Object.keys(categories).length), borderWidth: 0 }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { position: 'right', labels: { color: getTC(), padding: 8, font: { size: 10 }, boxWidth: 12 } } }
+            }
+        });
+    }
+
+    const priorities = {};
+    {% for rec in risk.recommendations %}
+        priorities['{{ rec.priority }}'] = (priorities['{{ rec.priority }}'] || 0) + 1;
+    {% endfor %}
+
+    const priCtx = document.getElementById('priorityChart');
+    if (priCtx) {
+        const priColors = { 'High': '#ef4444', 'Medium': '#eab308', 'Low': '#22c55e' };
+        new Chart(priCtx, {
+            type: 'bar',
+            data: {
+                labels: Object.keys(priorities),
+                datasets: [{ data: Object.values(priorities), backgroundColor: Object.keys(priorities).map(k => priColors[k] || '#6b7280'), borderRadius: 6 }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, ticks: { color: getTC(), font: { size: 10 }, stepSize: 1 }, grid: { color: getGC() } },
+                    x: { grid: { display: false }, ticks: { color: getTC(), font: { size: 10 } } }
+                }
+            }
+        });
+    }
+    {% endif %}
+
+    // Risk Assessment button loading animation
+    var raBtn = document.getElementById('riskAssessmentBtn');
+    if (raBtn) {
+        raBtn.addEventListener('click', function() {
+            showLoadingOverlay('{% url "risk_assessment" project.id %}');
+        });
+    }
+
+    // "Run Risk Assessment" link in no-recommendations section
+    document.querySelectorAll('.run-risk-assessment-link').forEach(function(link) {
+        link.addEventListener('click', function(e) {
+            e.preventDefault();
+            showLoadingOverlay(this.href);
+        });
+    });
+});
+</script>
+{% endblock %}

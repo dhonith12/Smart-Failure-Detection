@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#f59e0b;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#d97706;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="circuitGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#3b82f6;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#8b5cf6;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  <!-- Shield Shape -->
+  <path d="M60 8 L100 28 L100 58 C100 82 82 100 60 112 C38 100 20 82 20 58 L20 28 Z" 
+        fill="url(#shieldGrad)" opacity="0.9"/>
+  <!-- Inner Shield -->
+  <path d="M60 16 L92 33 L92 57 C92 77 77 93 60 103 C43 93 28 77 28 57 L28 33 Z" 
+        fill="#1a1d27" opacity="0.85"/>
+  <!-- Brain/Circuit Left -->
+  <circle cx="48" cy="48" r="4" fill="#3b82f6"/>
+  <circle cx="40" cy="56" r="3" fill="#60a5fa"/>
+  <circle cx="48" cy="64" r="3.5" fill="#8b5cf6"/>
+  <circle cx="36" cy="48" r="2.5" fill="#a78bfa"/>
+  <!-- Brain/Circuit Right -->
+  <circle cx="72" cy="48" r="4" fill="#f59e0b"/>
+  <circle cx="80" cy="56" r="3" fill="#fbbf24"/>
+  <circle cx="72" cy="64" r="3.5" fill="#f59e0b"/>
+  <circle cx="84" cy="48" r="2.5" fill="#fcd34d"/>
+  <!-- Connecting Lines -->
+  <line x1="48" y1="48" x2="72" y2="48" stroke="#6b7280" stroke-width="1.5" opacity="0.6"/>
+  <line x1="40" y1="56" x2="80" y2="56" stroke="#6b7280" stroke-width="1.5" opacity="0.6"/>
+  <line x1="48" y1="64" x2="72" y2="64" stroke="#6b7280" stroke-width="1.5" opacity="0.6"/>
+  <line x1="48" y1="48" x2="40" y2="56" stroke="#3b82f6" stroke-width="1" opacity="0.5"/>
+  <line x1="48" y1="56" x2="48" y2="64" stroke="#3b82f6" stroke-width="1" opacity="0.5"/>
+  <line x1="72" y1="48" x2="80" y2="56" stroke="#f59e0b" stroke-width="1" opacity="0.5"/>
+  <line x1="72" y1="56" x2="72" y2="64" stroke="#f59e0b" stroke-width="1" opacity="0.5"/>
+  <!-- Center Lightning Bolt -->
+  <polygon points="58,38 53,52 59,52 56,66 68,48 61,48 65,38" fill="#ffffff" opacity="0.95"/>
+  <!-- Bottom Shield Accent -->
+  <path d="M40 80 Q60 92 80 80" stroke="url(#circuitGrad)" stroke-width="2" fill="none" opacity="0.6"/>
+  <circle cx="60" cy="86" r="2" fill="#10b981" opacity="0.8"/>
+</svg>
