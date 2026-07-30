@@ -132,7 +132,7 @@
             {% endif %}
         </p>
         <div class="d-flex justify-content-center gap-2">
-            <a href="{% url 'risk_assessment' project.id %}" class="btn btn-warning btn-sm">
+            <a href="{% url 'risk_assessment' project.id %}" class="btn btn-warning btn-sm run-risk-assessment-link">
                 <i class="bi bi-shield-exclamation me-1"></i>Run Risk Assessment
             </a>
             <a href="{% url 'project_input' %}?project_id={{ project.id }}" class="btn btn-outline-secondary btn-sm">
