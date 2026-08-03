@@ -6,7 +6,7 @@
 
 {% block content %}
 <div class="row mb-4">
-    <div class="col-12 d-flex justify-content-between align-items-center">
+    <div class="col-12 d-flex justify-content-between align-items-center page-toolbar">
         <div>
             <h2 class="mb-0"><i class="bi bi-speedometer2 me-2 text-warning"></i>Dashboard</h2>
             <p class="text-muted mb-0">Overview of all analyzed projects</p>
@@ -65,7 +65,7 @@
             <div class="card-body">
                 {% if projects %}
                 <div class="table-responsive">
-                    <table class="table table-hover align-middle">
+                    <table class="table table-hover align-middle responsive-table">
                         <thead>
                             <tr>
                                 <th>#</th>
@@ -80,15 +80,15 @@
                         <tbody>
                             {% for project in projects %}
                             <tr>
-                                <td class="text-muted">{{ forloop.counter }}</td>
-                                <td>
+                                <td data-label="No." class="text-muted">{{ forloop.counter }}</td>
+                                <td data-label="Project">
                                     <strong>{{ project.name }}</strong>
                                     <br><small class="text-muted">{{ project.created_at|date:"M d, Y" }}</small>
                                 </td>
-                                <td><span class="badge bg-secondary">{{ project.get_industry_display }}</span></td>
-                                <td>{{ project.get_business_model_display }}</td>
-                                <td class="text-success fw-bold">{{ project.budget|currency_format:project.currency }}</td>
-                                <td>
+                                <td data-label="Industry"><span class="badge bg-secondary">{{ project.get_industry_display }}</span></td>
+                                <td data-label="Business Model">{{ project.get_business_model_display }}</td>
+                                <td data-label="Budget" class="text-success fw-bold">{{ project.budget|currency_format:project.currency }}</td>
+                                <td data-label="Risk">
                                     {% with risk=project.riskassessment %}
                                     {% if risk %}
                                     <span class="badge {% if risk.risk_level == 'low' %}bg-success{% elif risk.risk_level == 'medium' %}bg-warning text-dark{% elif risk.risk_level == 'high' %}bg-danger{% else %}bg-dark{% endif %}">
@@ -99,7 +99,7 @@
                                     {% endif %}
                                     {% endwith %}
                                 </td>
-                                <td>
+                                <td data-label="Actions">
                                     <div class="btn-group btn-group-sm">
                                         <a href="{% url 'project_input' %}?project_id={{ project.id }}" class="btn btn-outline-info" title="Edit">
                                             <i class="bi bi-pencil"></i>

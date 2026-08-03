@@ -1,0 +1,30 @@
+databases:
+  - name: smart-failure-db
+    plan: free
+    databaseName: smart_failure_db
+    user: smart_failure_user
+
+services:
+  - type: web
+    name: smart-failure-detection
+    runtime: python
+    plan: free
+    buildCommand: ./build.sh
+    preDeployCommand: python manage.py migrate --noinput
+    startCommand: gunicorn smart_failure.wsgi:application --bind 0.0.0.0:${PORT:-8000}
+    healthCheckPath: /
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: smart-failure-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: PYTHON_VERSION
+        value: 3.11.8
+      - key: DEBUG
+        value: false
+      - key: ALLOWED_HOSTS
+        value: "*"
+      - key: WEB_CONCURRENCY
+        value: 2

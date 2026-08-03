@@ -129,7 +129,7 @@
 
 <!-- Loading Overlay -->
 <div id="loadingOverlay" class="d-none" style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:9999;display:flex;align-items:center;justify-content:center;">
-    <div class="text-center p-5 rounded-4" style="background:var(--bs-body-bg);min-width:360px;box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+    <div class="text-center p-4 p-md-5 rounded-4 loading-panel" style="background:var(--bs-body-bg);box-shadow:0 20px 60px rgba(0,0,0,0.3);">
         <div class="mb-4">
             <div class="spinner-border text-warning" style="width:3rem;height:3rem;" role="status">
                 <span class="visually-hidden">Loading...</span>
@@ -327,7 +327,7 @@
 
 <!-- Action Buttons -->
 <div class="row mb-4">
-    <div class="col-12 d-flex gap-2">
+    <div class="col-12 d-flex gap-2 page-actions">
         <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-lg">
             <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
         </a>
