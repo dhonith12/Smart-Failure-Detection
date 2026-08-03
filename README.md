@@ -1,8 +1,35 @@
+<div align="center">
+
 # Smart Failure Detection
 
-A web application that automatically detects and analyzes potential **failures, risks, and competitive threats** for new projects and startups — before you commit serious time and money.
+**AI-powered risk & failure detection for new projects and startups — market, competitor, risk, and recommendation analysis in seconds.**
 
-Enter basic project details (industry, business model, budget, target market) and the system instantly produces a full **market analysis**, **competitor analysis**, **risk assessment**, and **actionable recommendations** — powered by machine learning and live web data.
+[![Live Demo](https://img.shields.io/badge/LIVE%20DEMO-Open%20App-46E3B7?style=for-the-badge&logo=render&logoColor=white)](https://smart-failure-detection-x7mf.onrender.com)
+[![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Django 5.2](https://img.shields.io/badge/Django-5.2-092E20?logo=django)](https://www.djangoproject.com/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![scikit-learn](https://img.shields.io/badge/ML-scikit--learn-F7931E?logo=scikit-learn&logoColor=white)](https://scikit-learn.org/)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue)](LICENSE)
+
+**Live site:** [https://smart-failure-detection-x7mf.onrender.com](https://smart-failure-detection-x7mf.onrender.com)
+
+Enter basic project details — industry, business model, budget, target market — and instantly get a complete
+**market analysis**, **competitor landscape**, **risk assessment**, and **actionable recommendations**
+powered by machine learning and live web data.
+
+</div>
+
+---
+
+## Screenshots
+
+<div align="center">
+  <img src="screenshots/Screenshot%201.jpg" width="48%" alt="Dashboard" />
+  <img src="screenshots/Screenshot%202.jpg" width="48%" alt="Project Input" />
+  <img src="screenshots/Screenshot%203.jpg" width="48%" alt="Market Analysis" />
+  <img src="screenshots/Screenshot%204.jpg" width="48%" alt="Risk Assessment" />
+  <img src="screenshots/Screenshot%205.jpg" width="48%" alt="Recommendations" />
+</div>
 
 ---
 
@@ -17,6 +44,14 @@ Enter basic project details (industry, business model, budget, target market) an
 - **Multi-currency support** — INR, USD, EUR, GBP, JPY, AUD, CAD, SGD, AED.
 - **Dark / light theme** with modern Bootstrap 5 + Chart.js UI.
 - **Production-ready deployment** — auto-deploys to the live site on every push to GitHub (Render).
+
+---
+
+## Project Presentation
+
+[![View Presentation](https://img.shields.io/badge/Download-Presentation%20(PPTX)-FF5722?style=for-the-badge&logo=microsoftpowerpoint&logoColor=white)](Smart_Failure_Detection_Presentation.pptx)
+
+Download the full project presentation deck: [`Smart_Failure_Detection_Presentation.pptx`](Smart_Failure_Detection_Presentation.pptx)
 
 ---
 
@@ -46,7 +81,7 @@ Recommendation engine ──► prioritized action plan
 | Layer | Technology |
 | ----- | ---------- |
 | Backend | Python 3.11, Django 5.2 |
-| Database | PostgreSQL (production), SQLite (optional local) |
+| Database | PostgreSQL 18 (production), SQLite (optional local) |
 | ML / Data | scikit-learn, pandas, numpy, joblib |
 | HTTP / APIs | requests (Wikipedia, World Bank) |
 | Frontend | HTML, CSS, JavaScript, Bootstrap 5, Chart.js |
@@ -130,7 +165,7 @@ PostgreSQL database and a free web service with **automatic deploys on every pus
 6. Wait for the build to finish — your app is live at:
 
    ```
-   https://smart-failure-detection.onrender.com
+   https://smart-failure-detection-x7mf.onrender.com
    ```
 
 ### Auto-deploy on push
@@ -182,7 +217,7 @@ DJANGO/
 
 ---
 
-## API Endpoints (Pages)
+## Pages
 
 | URL | Purpose |
 | --- | ------- |
