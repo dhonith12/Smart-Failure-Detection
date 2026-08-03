@@ -10,8 +10,7 @@ services:
     runtime: python
     plan: free
     buildCommand: ./build.sh
-    preDeployCommand: python manage.py migrate --noinput
-    startCommand: gunicorn smart_failure.wsgi:application --bind 0.0.0.0:${PORT:-8000}
+    startCommand: 'sh -c "python manage.py migrate --noinput && gunicorn smart_failure.wsgi:application --bind 0.0.0.0:${PORT:-8000}"'
     healthCheckPath: /
     envVars:
       - key: DATABASE_URL
@@ -27,4 +26,4 @@ services:
       - key: ALLOWED_HOSTS
         value: "*"
       - key: WEB_CONCURRENCY
-        value: 2
+        value: 1
