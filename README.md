@@ -21,6 +21,23 @@ Enter basic project details — industry, business model, budget, target market 
 
 ---
 
+## 📑 Table of Contents
+
+| # | Milestone | Section | Description |
+|---|-----------|---------|-------------|
+| 1 | **Dashboard** | [Project Showcase](#-project-showcase) | UI screenshots of all major pages |
+| 2 | **Project Input** | [Key Features](#-key-features) | Complete feature list with descriptions |
+| 3 | **Market Analysis** | [How It Works](#-how-it-works) | System workflow and prediction pipeline |
+| 4 | **Competitor Analysis** | [Tech Stack](#-tech-stack) | Technologies used across all layers |
+| 5 | **Risk Assessment** | [Getting Started](#-getting-started) | Installation, setup, and local development |
+| 6 | **Recommendations** | [Deploying to Production](#-deploying-to-production) | Render deployment and auto-deploy setup |
+| 7 | **ML Pipeline** | [Project Structure](#-project-structure) | Directory layout and file descriptions |
+| 8 | **Database Schema** | [Pages](#-pages) | URL routes and page purposes |
+| 9 | **API Integration** | [Documentation](#-documentation) | Related project documents |
+| 10 | **Security** | [License](#-license) | Apache 2.0 license information |
+
+---
+
 ## 📸 Project Showcase
 
 <div align="center">
