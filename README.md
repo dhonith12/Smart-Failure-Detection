@@ -1,8 +1,8 @@
 <div align="center">
 
-# Smart Failure Detection
+# 🚀 Smart Failure Detection
 
-**AI-powered risk & failure detection for new projects and startups — market, competitor, risk, and recommendation analysis in seconds.**
+### AI-Powered Risk & Failure Detection System for New Projects and Startups
 
 [![Live Demo](https://img.shields.io/badge/LIVE%20DEMO-Open%20App-46E3B7?style=for-the-badge&logo=render&logoColor=white)](https://smart-failure-detection-x7mf.onrender.com)
 [![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)](https://www.python.org/)
@@ -13,15 +13,15 @@
 
 **Live site:** [https://smart-failure-detection-x7mf.onrender.com](https://smart-failure-detection-x7mf.onrender.com)
 
-Enter basic project details — industry, business model, budget, target market — and instantly get a complete
-**market analysis**, **competitor landscape**, **risk assessment**, and **actionable recommendations**
-powered by machine learning and live web data.
+---
 
-</div>
+## 📊 What It Does
+
+Enter basic project details — industry, business model, budget, target market — and instantly get a complete **market analysis**, **competitor landscape**, **risk assessment**, and **actionable recommendations** powered by machine learning and live web data.
 
 ---
 
-## Screenshots
+## 📸 Project Showcase
 
 <div align="center">
   <img src="screenshots/Screenshot%201.jpg" width="48%" alt="Dashboard" />
@@ -33,21 +33,7 @@ powered by machine learning and live web data.
 
 ---
 
-## Features
-
-- **Project dashboard** — overview of all projects with total budget and risk counts.
-- **Market analysis** — TAM / SAM / SOM sizing, annual growth rate, and a 5-year trend chart.
-- **Competitor analysis** — generated competitor landscape with market share, funding, competitive position, strengths, and weaknesses.
-- **Risk assessment** — overall risk score (0–100) plus market, financial, competitive, and operational risk scores with a risk level (low / medium / high / critical).
-- **Recommendations** — prioritized, categorized action items tailored to your project's industry and risk profile.
-- **Live data mode** — fetches real-time data from the Wikipedia and World Bank APIs when available, and falls back to trained ML models or synthetic data when offline.
-- **Multi-currency support** — INR, USD, EUR, GBP, JPY, AUD, CAD, SGD, AED.
-- **Dark / light theme** with modern Bootstrap 5 + Chart.js UI.
-- **Production-ready deployment** — auto-deploys to the live site on every push to GitHub (Render).
-
----
-
-## Project Presentation
+## 📑 Project Presentation
 
 [![View Presentation](https://img.shields.io/badge/Download-Presentation%20(PPTX)-FF5722?style=for-the-badge&logo=microsoftpowerpoint&logoColor=white)](Smart_Failure_Detection_Presentation.pptx)
 
@@ -55,7 +41,23 @@ Download the full project presentation deck: [`Smart_Failure_Detection_Presentat
 
 ---
 
-## How It Works
+## 🎯 Key Features
+
+| Feature | Description |
+|---------|-------------|
+| **Project Dashboard** | Overview of all projects with total budget and risk counts |
+| **Market Analysis** | TAM / SAM / SOM sizing, annual growth rate, and a 5-year trend chart |
+| **Competitor Analysis** | Generated competitor landscape with market share, funding, competitive position, strengths, and weaknesses |
+| **Risk Assessment** | Overall risk score (0–100) plus market, financial, competitive, and operational risk scores with a risk level (low / medium / high / critical) |
+| **Recommendations** | Prioritized, categorized action items tailored to your project's industry and risk profile |
+| **Live Data Mode** | Fetches real-time data from Wikipedia and World Bank APIs when available, and falls back to trained ML models or synthetic data when offline |
+| **Multi-Currency Support** | INR, USD, EUR, GBP, JPY, AUD, CAD, SGD, AED |
+| **Dark / Light Theme** | Modern Bootstrap 5 + Chart.js UI with persistent theme toggle |
+| **Production-Ready** | Auto-deploys to the live site on every push to GitHub (Render) |
+
+---
+
+## 🔄 How It Works
 
 ```
 User project input
@@ -76,7 +78,7 @@ Recommendation engine ──► prioritized action plan
 
 ---
 
-## Tech Stack
+## 🛠️ Tech Stack
 
 | Layer | Technology |
 | ----- | ---------- |
@@ -89,15 +91,15 @@ Recommendation engine ──► prioritized action plan
 
 ---
 
-## Getting Started (Local Development)
+## 🚀 Getting Started
 
-### 1. Prerequisites
+### Prerequisites
 
 - Python 3.11+
 - Git
 - PostgreSQL (or run with SQLite — see below)
 
-### 2. Clone & install
+### Installation
 
 ```bash
 git clone https://github.com/dhonith12/Smart-Failure-Detection.git
@@ -110,7 +112,7 @@ source venv/bin/activate       # macOS / Linux
 pip install -r requirements.txt
 ```
 
-### 3. Configure the database
+### Database Configuration
 
 By default the app connects to a local PostgreSQL database (`postgresql://postgres:root@localhost:5432/smart_failure_db`). You can override it with the `DATABASE_URL` environment variable:
 
@@ -122,7 +124,7 @@ export DATABASE_URL="postgresql://USER:PASSWORD@localhost:5432/smart_failure_db"
 export DATABASE_URL="sqlite:///db.sqlite3"
 ```
 
-### 4. Run the app
+### Run the App
 
 ```bash
 python manage.py migrate
@@ -131,7 +133,7 @@ python manage.py runserver
 
 Open http://127.0.0.1:8000 in your browser.
 
-### 5. Optional: load demo data
+### Optional: Load Demo Data
 
 Populate the dashboard with sample projects and full analyses:
 
@@ -139,10 +141,9 @@ Populate the dashboard with sample projects and full analyses:
 python manage.py load_demo_data
 ```
 
-### 6. Optional: train the ML models
+### Optional: Train ML Models
 
-The app works without trained models (it uses a fallback generator), but you can train
-scikit-learn models for more consistent predictions:
+The app works without trained models (it uses a fallback generator), but you can train scikit-learn models for more consistent predictions:
 
 ```bash
 python manage.py train_ml --samples 2000
@@ -150,10 +151,11 @@ python manage.py train_ml --samples 2000
 
 ---
 
-## Deploying to Production (Render — free)
+## 🌐 Deploying to Production
 
-This repository includes a **Render Blueprint** (`render.yaml`) that provisions a free
-PostgreSQL database and a free web service with **automatic deploys on every push**.
+This repository includes a **Render Blueprint** (`render.yaml`) that provisions a free PostgreSQL database and a free web service with **automatic deploys on every push**.
+
+### Deployment Steps
 
 1. Push this repository to your GitHub account.
 2. Go to https://render.com and sign up with GitHub (free, no credit card).
@@ -163,15 +165,13 @@ PostgreSQL database and a free web service with **automatic deploys on every pus
    - a free **PostgreSQL** database, and
    - the web service with env vars wired automatically (`DATABASE_URL`, `SECRET_KEY`, `DEBUG=false`).
 6. Wait for the build to finish — your app is live at:
-
    ```
    https://smart-failure-detection-x7mf.onrender.com
    ```
 
-### Auto-deploy on push
+### Auto-Deploy on Push
 
-Render redeploys your site automatically whenever you push to the `main` branch. The
-deployed site always reflects the latest code in your GitHub repository:
+Render redeploys your site automatically whenever you push to the `main` branch. The deployed site always reflects the latest code in your GitHub repository:
 
 ```bash
 git add .
@@ -179,19 +179,18 @@ git commit -m "My latest change"
 git push origin main   # site updates automatically
 ```
 
-### Free-tier notes
+### Free-Tier Notes
 
 - The app sleeps after ~15 minutes of inactivity; the first visit after sleep takes ~30–60 seconds to wake up.
 - The free PostgreSQL database expires after 30 days. Upgrade it (Basic ~$6/mo) to keep your data permanently.
 - Create an admin account from the Render **Shell** tab:
-
   ```bash
   python manage.py createsuperuser
   ```
 
 ---
 
-## Project Structure
+## 📁 Project Structure
 
 ```
 DJANGO/
@@ -217,7 +216,7 @@ DJANGO/
 
 ---
 
-## Pages
+## 📄 Pages
 
 | URL | Purpose |
 | --- | ------- |
@@ -229,6 +228,39 @@ DJANGO/
 
 ---
 
-## License
+## 📋 Documentation
+
+| Document | Description |
+|----------|-------------|
+| [README.md](README.md) | This documentation file |
+| [SRS.md](SRS.md) | Software Requirements Specification |
+| [Smart_Failure_Detection_Presentation.pptx](Smart_Failure_Detection_Presentation.pptx) | Project presentation deck |
+
+---
+
+## 📜 License
 
 Distributed under the [Apache License 2.0](LICENSE).
+
+---
+
+## 🤝 Contributing
+
+Contributions are welcome! Please feel free to submit a Pull Request.
+
+---
+
+## 📞 Contact
+
+**Project Development Team**
+
+- GitHub: [dhonith12](https://github.com/dhonith12)
+- Project Link: [https://github.com/dhonith12/Smart-Failure-Detection](https://github.com/dhonith12/Smart-Failure-Detection)
+
+---
+
+<div align="center">
+
+**⭐ If you found this project helpful, please give it a star on GitHub! ⭐**
+
+</div>

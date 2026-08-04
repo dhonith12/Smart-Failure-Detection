@@ -362,6 +362,49 @@ body > main {
     background: rgba(245, 158, 11, 0.1);
 }
 
+/* ===== Milestone Navigation ===== */
+.milestone-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    position: relative;
+}
+
+.milestone-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #000;
+    font-weight: 700;
+    font-size: 0.7rem;
+    flex-shrink: 0;
+    transition: all 0.3s ease;
+}
+
+.nav-link.active .milestone-badge {
+    background: var(--green);
+    color: #fff;
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.5);
+}
+
+.milestone-nav:hover .milestone-badge {
+    transform: scale(1.1);
+}
+
+[data-bs-theme="light"] .milestone-badge {
+    background: var(--primary);
+    color: #000;
+}
+
+[data-bs-theme="light"] .nav-link.active .milestone-badge {
+    background: var(--green);
+    color: #fff;
+}
+
 .navbar-brand span {
     color: var(--text-primary) !important;
 }

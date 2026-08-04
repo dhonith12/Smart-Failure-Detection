@@ -35,27 +35,31 @@
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav ms-auto align-items-center gap-2">
                     <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"
+                        <a class="nav-link milestone-nav {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"
                            href="{% url 'dashboard' %}">
+                            <span class="milestone-badge">1</span>
                             <i class="bi bi-speedometer2 me-1"></i>Dashboard
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'project_input' %}active{% endif %}"
+                        <a class="nav-link milestone-nav {% if request.resolver_match.url_name == 'project_input' %}active{% endif %}"
                            href="{% url 'project_input' %}">
+                            <span class="milestone-badge">2</span>
                             <i class="bi bi-plus-circle me-1"></i>Project Input
                         </a>
                     </li>
                     {% if request.session.current_project_id %}
                     <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'risk_assessment' %}active{% endif %}"
+                        <a class="nav-link milestone-nav {% if request.resolver_match.url_name == 'risk_assessment' %}active{% endif %}"
                            href="{% url 'risk_assessment' request.session.current_project_id %}">
+                            <span class="milestone-badge">3</span>
                             <i class="bi bi-shield-exclamation me-1"></i>Risk Assessment
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'recommendations' %}active{% endif %}"
+                        <a class="nav-link milestone-nav {% if request.resolver_match.url_name == 'recommendations' %}active{% endif %}"
                            href="{% url 'recommendations' request.session.current_project_id %}">
+                            <span class="milestone-badge">4</span>
                             <i class="bi bi-lightbulb me-1"></i>Recommendations
                         </a>
                     </li>

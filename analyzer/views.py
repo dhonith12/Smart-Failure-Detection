@@ -6,16 +6,34 @@ import json
 from .models import Project, MarketAnalysis, Competitor, RiskAssessment
 from .forms import ProjectForm
 
+# Currency conversion rates to INR
+CURRENCY_TO_INR = {
+    'INR': 1.0,
+    'USD': 83.50,
+    'EUR': 90.80,
+    'GBP': 105.50,
+    'JPY': 0.56,
+    'AUD': 54.80,
+    'CAD': 61.80,
+    'SGD': 62.50,
+    'AED': 22.70,
+}
+
+
+def convert_to_inr(amount, currency):
+    rate = CURRENCY_TO_INR.get(currency, 1.0)
+    return float(amount) * rate
+
 
 def dashboard(request):
     projects = Project.objects.all().order_by('-created_at')
     total_projects = projects.count()
-    total_budget = sum(p.budget for p in projects)
+    total_budget_inr = sum(convert_to_inr(p.budget, p.currency) for p in projects)
     risk_count = sum(1 for p in projects if hasattr(p, 'riskassessment'))
     return render(request, 'analyzer/dashboard.html', {
         'projects': projects,
         'total_projects': total_projects,
-        'total_budget': total_budget,
+        'total_budget': total_budget_inr,
         'risk_count': risk_count,
     })
 
