@@ -15,6 +15,12 @@
 
 ---
 
+## 📝 Abstract
+
+Smart Failure Detection is an AI-powered web application designed to help founders, startups, and project owners evaluate the viability of their business ideas before committing significant resources. The system accepts basic project inputs — industry, business model, budget, target market, and project description — and automatically generates comprehensive **market analysis** (TAM/SAM/SOM sizing), **competitor landscape** (market share, funding, strengths, weaknesses), **risk assessment** (overall score 0–100 with market, financial, competitive, and operational sub-scores), and **actionable recommendations** (prioritized, categorized action items). Built with Django 5.2, scikit-learn, and PostgreSQL, the system uses a three-tier prediction pipeline: live web data from Wikipedia and World Bank APIs, trained ML models, and a deterministic fallback generator. The application features a modern responsive UI with dark/light theme support, multi-currency handling (INR, USD, EUR, GBP, JPY, AUD, CAD, SGD, AED), and is deployed on Render with automatic CI/CD on every push to GitHub.
+
+---
+
 ## 📊 What It Does
 
 Enter basic project details — industry, business model, budget, target market — and instantly get a complete **market analysis**, **competitor landscape**, **risk assessment**, and **actionable recommendations** powered by machine learning and live web data.
@@ -25,16 +31,16 @@ Enter basic project details — industry, business model, budget, target market 
 
 | # | Milestone | Section | Description |
 |---|-----------|---------|-------------|
-| 1 | **Dashboard** | [Project Showcase](#-project-showcase) | UI screenshots of all major pages |
-| 2 | **Project Input** | [Key Features](#-key-features) | Complete feature list with descriptions |
-| 3 | **Market Analysis** | [How It Works](#-how-it-works) | System workflow and prediction pipeline |
-| 4 | **Competitor Analysis** | [Tech Stack](#-tech-stack) | Technologies used across all layers |
-| 5 | **Risk Assessment** | [Getting Started](#-getting-started) | Installation, setup, and local development |
-| 6 | **Recommendations** | [Deploying to Production](#-deploying-to-production) | Render deployment and auto-deploy setup |
-| 7 | **ML Pipeline** | [Project Structure](#-project-structure) | Directory layout and file descriptions |
-| 8 | **Database Schema** | [Pages](#-pages) | URL routes and page purposes |
-| 9 | **API Integration** | [Documentation](#-documentation) | Related project documents |
-| 10 | **Security** | [License](#-license) | Apache 2.0 license information |
+| 1 | **Dashboard** | [Abstract](#-abstract) | Project overview and objectives |
+| 2 | **Project Input** | [What It Does](#-what-it-does) | Quick summary of the system |
+| 3 | **Market Analysis** | [Key Features](#-key-features) | Complete feature list with descriptions |
+| 4 | **Competitor Analysis** | [How It Works](#-how-it-works) | System workflow and prediction pipeline |
+| 5 | **Risk Assessment** | [Tech Stack](#-tech-stack) | Technologies used across all layers |
+| 6 | **Recommendations** | [Getting Started](#-getting-started) | Installation, setup, and local development |
+| 7 | **ML Pipeline** | [Deploying to Production](#-deploying-to-production) | Render deployment and auto-deploy setup |
+| 8 | **Database Schema** | [Project Structure](#-project-structure) | Directory layout and file descriptions |
+| 9 | **API Integration** | [Pages](#-pages) | URL routes and page purposes |
+| 10 | **Security** | [Documentation](#-documentation) | Related project documents |
 
 ---
 
