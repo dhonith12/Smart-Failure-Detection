@@ -76,6 +76,7 @@ def _create_risk_assessment(project):
         level = 'critical'
 
     recs = _generate_recommendations(project, overall, market_risk, financial_risk, competitive_risk, operational_risk)
+    swot = _generate_swot(project, market_risk, financial_risk, competitive_risk, operational_risk)
 
     RiskAssessment.objects.update_or_create(
         project=project,
@@ -87,6 +88,7 @@ def _create_risk_assessment(project):
             'operational_risk': operational_risk,
             'risk_level': level,
             'recommendations': recs,
+            'swot': swot,
         },
     )
 
@@ -543,3 +545,196 @@ def _generate_recommendations(project, overall, m_risk, f_risk, c_risk, o_risk):
         })
 
     return recs
+
+
+def _generate_swot(project, m_risk, f_risk, c_risk, o_risk):
+    strengths = []
+    weaknesses = []
+    opportunities = []
+    threats = []
+
+    industry_labels = dict(Project.INDUSTRY_CHOICES)
+    model_labels = dict(Project.BUSINESS_MODEL_CHOICES)
+    industry = industry_labels.get(project.industry, project.industry)
+    business_model = model_labels.get(project.business_model, project.business_model)
+    symbol = project.get_currency_symbol()
+
+    # ---- Strengths (internal, positive) ----
+    if float(project.budget) >= 500000:
+        strengths.append({
+            'title': 'Strong Financial Backing',
+            'detail': f'Budget of {symbol}{project.budget:,.2f} provides a solid runway to execute the business plan and outlast early-stage competition.',
+        })
+    if float(project.budget) >= 100000:
+        strengths.append({
+            'title': 'Adequate Capital for MVP',
+            'detail': f'With {symbol}{project.budget:,.2f}, the project can fund an MVP build and early go-to-market activities without immediate capital pressure.',
+        })
+
+    if m_risk <= 25:
+        strengths.append({
+            'title': 'Favorable Market Conditions',
+            'detail': 'Market sizing and growth indicators point to a healthy demand environment with a realistic path to capture share.',
+        })
+
+    if c_risk <= 25:
+        strengths.append({
+            'title': 'Limited Competitive Pressure',
+            'detail': 'Competitive landscape is relatively open with few well-funded players, giving room to establish a differentiated position.',
+        })
+
+    if o_risk <= 25:
+        strengths.append({
+            'title': 'Strong Operational Foundations',
+            'detail': 'Project scope and description are well defined, reducing execution ambiguity and improving investor confidence.',
+        })
+
+    if project.industry in ['saas', 'subscription', 'usage_based', 'api_saas'] or project.business_model in ['subscription', 'usage_based', 'api_saas']:
+        strengths.append({
+            'title': 'Scalable Business Model',
+            'detail': f'The {business_model} model offers recurring or usage-based revenue, which scales efficiently and is attractive to investors.',
+        })
+
+    # ---- Weaknesses (internal, negative) ----
+    if float(project.budget) < 25000:
+        weaknesses.append({
+            'title': 'Limited Budget',
+            'detail': f'A budget of only {symbol}{project.budget:,.2f} may constrain hiring, marketing, and product development pace versus better-funded rivals.',
+        })
+    if float(project.budget) < 10000:
+        weaknesses.append({
+            'title': 'Funding Gap vs Competitors',
+            'detail': 'Budget is well below typical seed-stage requirements for this space, limiting the ability to respond quickly to market moves.',
+        })
+
+    if o_risk > 50:
+        weaknesses.append({
+            'title': 'Execution Complexity',
+            'detail': 'High operational risk indicates gaps in planning, team, or process readiness that could delay milestone delivery.',
+        })
+
+    if project.description and len(project.description) < 100:
+        weaknesses.append({
+            'title': 'Thin Project Definition',
+            'detail': 'The project description is brief; a stronger articulation of problem, solution, and roadmap would improve stakeholder clarity.',
+        })
+
+    if not project.target_market or len(project.target_market) < 20:
+        weaknesses.append({
+            'title': 'Undefined Target Market',
+            'detail': 'Target market is not clearly specified, which can lead to scattered go-to-market efforts and slower traction.',
+        })
+
+    try:
+        ma = project.marketanalysis
+        if float(ma.growth_rate) <= 3:
+            weaknesses.append({
+                'title': 'Low Market Growth',
+                'detail': 'The addressable market is growing slowly, making revenue scaling harder and requiring share gains from incumbents.',
+            })
+        if ma.sam > 0 and ma.som > 0 and (float(ma.som) / float(ma.sam)) < 0.05:
+            weaknesses.append({
+                'title': 'Low Capture Potential',
+                'detail': 'Projected obtainable market is a small fraction of the serviceable market, signalling weak go-to-market reach.',
+            })
+    except (MarketAnalysis.DoesNotExist, ZeroDivisionError, AttributeError):
+        weaknesses.append({
+            'title': 'Missing Market Data',
+            'detail': 'No market analysis is available yet; without validated TAM/SAM/SOM the plan remains unproven.',
+        })
+
+    # ---- Opportunities (external, positive) ----
+    try:
+        ma = project.marketanalysis
+        if float(ma.growth_rate) >= 15:
+            opportunities.append({
+                'title': 'High-Growth Market',
+                'detail': f'With annual growth of {ma.growth_rate}%, the market is expanding fast; early positioning now can capture outsized share.',
+            })
+        if float(ma.growth_rate) >= 5:
+            opportunities.append({
+                'title': 'Growth Momentum to Leverage',
+                'detail': 'Healthy market growth provides a tailwind for customer acquisition and revenue scaling in the near term.',
+            })
+        if ma.sam > 0 and ma.tam > 0 and (float(ma.sam) / float(ma.tam)) < 0.5:
+            opportunities.append({
+                'title': 'Expandable Serviceable Market',
+                'detail': 'The serviceable market covers only part of the total market, leaving room to expand product scope and geography over time.',
+            })
+    except (MarketAnalysis.DoesNotExist, ZeroDivisionError, AttributeError):
+        pass
+
+    if c_risk > 25:
+        opportunities.append({
+            'title': 'Niche Gap in the Market',
+            'detail': 'Competition exists but concentrated players often leave underserved sub-segments; targeting a niche can build defensible share.',
+        })
+
+    if project.industry in ['ai_ml', 'cleantech', 'space_tech', 'biotech']:
+        opportunities.append({
+            'title': 'Sector Tailwinds',
+            'detail': f'The {industry} sector is attracting strong investor and customer interest, easing fundraising and early adoption.',
+        })
+
+    if len(project.competitors.all()) <= 3:
+        opportunities.append({
+            'title': 'Consolidation Opportunity',
+            'detail': 'A fragmented competitive field means no dominant player; aggressive positioning can establish category leadership early.',
+        })
+
+    # ---- Threats (external, negative) ----
+    competitors = project.competitors.all()
+    if competitors:
+        leader_count = competitors.filter(position='leader').count()
+        total_share = sum(c.market_share for c in competitors)
+        if leader_count >= 1:
+            threats.append({
+                'title': 'Entrenched Market Leaders',
+                'detail': 'Established leaders hold strong positions with brand equity and resources; displacing them requires a clear differentiator.',
+            })
+        if total_share > 70:
+            threats.append({
+                'title': 'Highly Concentrated Market',
+                'detail': f'Top competitors control {total_share:.0f}% of the market, leaving limited room for new entrants without displacement.',
+            })
+        avg_funding = sum(c.funding for c in competitors) / len(competitors)
+        if avg_funding > 1000000:
+            threats.append({
+                'title': 'Well-Funded Rivals',
+                'detail': 'Competitors are backed by significant capital, which can fund aggressive marketing and pricing that is hard to match.',
+            })
+    else:
+        threats.append({
+            'title': 'Unknown Competitive Landscape',
+            'detail': 'No competitor data is tracked yet; new well-funded entrants could appear with little warning.',
+        })
+
+    if project.industry in ['fintech', 'healthtech', 'biotech', 'space_tech']:
+        threats.append({
+            'title': 'Regulatory & Compliance Burden',
+            'detail': f'The {industry} sector faces heavy regulatory oversight; compliance costs and approval delays are material risks.',
+        })
+
+    if project.industry in ['blockchain', 'gaming', 'iot']:
+        threats.append({
+            'title': 'Industry Volatility',
+            'detail': 'The sector experiences rapid shifts in technology and consumer sentiment, requiring constant adaptation.',
+        })
+
+    if not strengths:
+        strengths.append({
+            'title': 'Early-Stage Flexibility',
+            'detail': 'As a new venture the project can pivot quickly, iterate on product-market fit, and adopt best practices without legacy constraints.',
+        })
+    if not opportunities:
+        opportunities.append({
+            'title': 'First-Mover Advantage',
+            'detail': 'Early entry into the target space creates a window to define standards, build brand, and lock in initial customers.',
+        })
+
+    return {
+        'strengths': strengths,
+        'weaknesses': weaknesses,
+        'opportunities': opportunities,
+        'threats': threats,
+    }

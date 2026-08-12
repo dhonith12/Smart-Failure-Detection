@@ -149,6 +149,7 @@ class RiskAssessment(models.Model):
     operational_risk = models.DecimalField(max_digits=5, decimal_places=2, default=0)
     risk_level = models.CharField(max_length=20, choices=RISK_LEVEL_CHOICES, default='medium')
     recommendations = models.JSONField(default=list)
+    swot = models.JSONField(default=dict, help_text="SWOT analysis as JSON {strengths, weaknesses, opportunities, threats}")
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
