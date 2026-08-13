@@ -86,9 +86,61 @@
         {% block content %}{% endblock %}
     </main>
 
-    <footer class="border-top py-3 mt-4" id="mainFooter">
-        <div class="container-fluid text-center footer-content">
-            <small>Smart Failure Detection with Machine Learning &copy; 2026</small>
+    <footer class="border-top mt-4" id="mainFooter">
+        <div class="container-fluid footer-main">
+            <div class="row g-4">
+                <div class="col-lg-4 col-md-6">
+                    <div class="footer-brand d-flex align-items-center gap-2 mb-2">
+                        <img src="{% static 'images/logo.svg' %}" alt="Logo" class="navbar-logo">
+                        <span class="fw-bold footer-title">Smart Failure Detection</span>
+                    </div>
+                    <p class="footer-tagline mb-3">
+                        Proactive project risk assessment powered by machine learning. Detect, analyze,
+                        and mitigate failure risks before they derail your deliverables.
+                    </p>
+                    <div class="footer-social d-flex gap-2">
+                        <a href="#" class="footer-social-link" title="GitHub" aria-label="GitHub"><i class="bi bi-github"></i></a>
+                        <a href="#" class="footer-social-link" title="LinkedIn" aria-label="LinkedIn"><i class="bi bi-linkedin"></i></a>
+                        <a href="#" class="footer-social-link" title="Twitter" aria-label="Twitter"><i class="bi bi-twitter-x"></i></a>
+                        <a href="#" class="footer-social-link" title="Email" aria-label="Email"><i class="bi bi-envelope"></i></a>
+                    </div>
+                </div>
+                <div class="col-lg-2 col-md-6">
+                    <h6 class="footer-heading">Quick Links</h6>
+                    <ul class="list-unstyled footer-links mb-0">
+                        <li><a href="{% url 'dashboard' %}"><i class="bi bi-chevron-right me-1"></i>Dashboard</a></li>
+                        <li><a href="{% url 'project_input' %}"><i class="bi bi-chevron-right me-1"></i>Project Input</a></li>
+                        {% if request.session.current_project_id %}
+                        <li><a href="{% url 'risk_assessment' request.session.current_project_id %}"><i class="bi bi-chevron-right me-1"></i>Risk Assessment</a></li>
+                        <li><a href="{% url 'recommendations' request.session.current_project_id %}"><i class="bi bi-chevron-right me-1"></i>Recommendations</a></li>
+                        {% endif %}
+                    </ul>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <h6 class="footer-heading">Features</h6>
+                    <ul class="list-unstyled footer-links mb-0">
+                        <li><i class="bi bi-check-circle me-1"></i>Failure Mode Detection</li>
+                        <li><i class="bi bi-check-circle me-1"></i>Risk Score &amp; Impact Analysis</li>
+                        <li><i class="bi bi-check-circle me-1"></i>SWOT &amp; Trend Assessment</li>
+                        <li><i class="bi bi-check-circle me-1"></i>Actionable Recommendations</li>
+                    </ul>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <h6 class="footer-heading">Get Started</h6>
+                    <p class="footer-tagline mb-3">
+                        Start a new project and receive a complete machine-learning-driven risk report in minutes.
+                    </p>
+                    <a href="{% url 'project_input' %}" class="btn btn-warning btn-sm footer-cta">
+                        <i class="bi bi-rocket-takeoff me-1"></i>Launch Analysis
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <div class="container-fluid d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <small>Smart Failure Detection with Machine Learning &copy; 2026</small>
+                <small class="footer-stack"><i class="bi bi-cpu me-1"></i>Django &middot; ML &middot; Bootstrap</small>
+            </div>
         </div>
     </footer>
 
