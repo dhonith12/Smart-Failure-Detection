@@ -1,6 +1,6 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponse
 from django.views.decorators.http import require_POST
 import json
 from .models import Project, MarketAnalysis, Competitor, RiskAssessment
@@ -168,7 +168,7 @@ def risk_assessment(request, project_id):
     risk = getattr(project, 'riskassessment', None)
     if not risk:
         _run_ml_predictions(project)
-        return redirect(f'/risk-assessment/{project.id}/')
+        return redirect('risk_assessment', project_id=project.id)
 
     return render(request, 'analyzer/risk_assessment.html', {
         'project': project,
@@ -189,6 +189,51 @@ def recommendations(request, project_id):
         'risk': risk,
         'high_priority_count': high_priority_count,
     })
+
+
+def _project_context(project):
+    market_analysis = getattr(project, 'marketanalysis', None)
+    competitors = project.competitors.all()
+    risk = getattr(project, 'riskassessment', None)
+    high_priority_count = 0
+    if risk and risk.recommendations:
+        high_priority_count = sum(1 for r in risk.recommendations if r.get('priority') == 'High')
+    trend_items = []
+    if market_analysis and market_analysis.trend_data:
+        trend_items = list(market_analysis.trend_data.items())[-12:]
+    return {
+        'project': project,
+        'market_analysis': market_analysis,
+        'competitors': competitors,
+        'risk': risk,
+        'high_priority_count': high_priority_count,
+        'trend_items': trend_items,
+    }
+
+
+def project_detail(request, project_id):
+    project = get_object_or_404(Project, pk=project_id)
+    request.session['current_project_id'] = project.id
+    return render(request, 'analyzer/project_detail.html', _project_context(project))
+
+
+def project_pdf(request, project_id):
+    from xhtml2pdf import pisa
+
+    project = get_object_or_404(Project, pk=project_id)
+    context = _project_context(project)
+
+    html = render(request, 'analyzer/project_pdf.html', context).content.decode('utf-8')
+
+    response = HttpResponse(content_type='application/pdf')
+    response['Content-Disposition'] = f'attachment; filename="{project.name.replace(chr(32), "_")}_report.pdf"'
+
+    status = pisa.CreatePDF(html, dest=response)
+    if status.err:
+        messages.error(request, 'Failed to generate the PDF report.')
+        return redirect('project_detail', project_id=project.id)
+
+    return response
 
 
 def project_delete(request, project_id):

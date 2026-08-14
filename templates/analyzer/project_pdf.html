@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{% load currency_filters %}
+<meta charset="UTF-8">
+<title>{{ project.name }} - Report</title>
+<style>
+    @page {
+        size: A4;
+        margin: 1.5cm;
+        @frame footer {
+            -pdf-frame-content: footer;
+            bottom: 1cm;
+            height: 1cm;
+        }
+    }
+    body {
+        font-family: Helvetica;
+        font-size: 11pt;
+        color: #1f2937;
+        line-height: 1.4;
+    }
+    h1 {
+        font-size: 20pt;
+        color: #f59e0b;
+        margin: 0 0 2px 0;
+    }
+    h2 {
+        font-size: 14pt;
+        color: #111827;
+        border-bottom: 2px solid #f59e0b;
+        padding-bottom: 4px;
+        margin: 18px 0 8px 0;
+    }
+    h3 {
+        font-size: 11.5pt;
+        color: #111827;
+        margin: 8px 0 4px 0;
+    }
+    .subtitle {
+        color: #6b7280;
+        font-size: 10pt;
+        margin-bottom: 4px;
+    }
+    .risk-badge {
+        display: inline-block;
+        padding: 3px 10px;
+        border-radius: 3px;
+        color: #ffffff;
+        font-weight: bold;
+        font-size: 10pt;
+    }
+    .risk-low { background-color: #10b981; }
+    .risk-medium { background-color: #eab308; color: #111827; }
+    .risk-high { background-color: #ef4444; }
+    .risk-critical { background-color: #7f1d1d; }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 6px 0;
+    }
+    th, td {
+        border: 1px solid #d1d5db;
+        padding: 5px 7px;
+        text-align: left;
+        font-size: 10pt;
+        vertical-align: top;
+    }
+    th {
+        background-color: #f3f4f6;
+        font-weight: bold;
+    }
+    .info-label {
+        color: #6b7280;
+        width: 32%;
+        font-weight: bold;
+    }
+    .big-number {
+        font-size: 15pt;
+        font-weight: bold;
+        color: #f59e0b;
+    }
+    .metric-label {
+        font-size: 8.5pt;
+        color: #6b7280;
+        text-align: center;
+    }
+    .score-bar {
+        background-color: #f3f4f6;
+        border: 1px solid #d1d5db;
+        height: 10px;
+        width: 100%;
+    }
+    .score-fill {
+        height: 10px;
+    }
+    .swot-strength { background-color: #ecfdf5; border-left: 4px solid #10b981; padding: 5px 7px; }
+    .swot-weakness { background-color: #fef2f2; border-left: 4px solid #ef4444; padding: 5px 7px; }
+    .swot-opportunity { background-color: #eff6ff; border-left: 4px solid #3b82f6; padding: 5px 7px; }
+    .swot-threat { background-color: #fffbeb; border-left: 4px solid #f59e0b; padding: 5px 7px; }
+    .rec {
+        border: 1px solid #d1d5db;
+        padding: 6px 8px;
+        margin: 4px 0;
+    }
+    .rec-title {
+        font-weight: bold;
+        font-size: 10.5pt;
+    }
+    .footer {
+        font-size: 8pt;
+        color: #9ca3af;
+        text-align: center;
+    }
+    .tag {
+        display: inline-block;
+        background-color: #f3f4f6;
+        padding: 2px 8px;
+        border-radius: 3px;
+        font-size: 9pt;
+    }
+</style>
+</head>
+<body>
+
+<div id="footer" class="footer">
+    Smart Failure Detection &middot; Generated on {{ project.created_at|date:"M d, Y" }}
+</div>
+
+<h1>{{ project.name }}</h1>
+<div class="subtitle">
+    Complete Project Analysis Report &middot; Generated on {{ project.created_at|date:"M d, Y" }}
+</div>
+
+{% if risk %}
+<p>
+    <span class="risk-badge risk-{{ risk.risk_level }}">{{ risk.risk_level|upper }} RISK</span>
+    <span class="tag">Overall Score: {{ risk.overall_score }}/100</span>
+</p>
+{% endif %}
+
+<h2>1. Project Information</h2>
+<table>
+    <tr>
+        <td class="info-label">Industry</td>
+        <td>{{ project.get_industry_display }}</td>
+        <td class="info-label">Business Model</td>
+        <td>{{ project.get_business_model_display }}</td>
+    </tr>
+    <tr>
+        <td class="info-label">Budget</td>
+        <td>{{ project.budget|floatformat:2 }} ({{ project.get_currency_display }})</td>
+        <td class="info-label">Created</td>
+        <td>{{ project.created_at|date:"M d, Y" }}</td>
+    </tr>
+    <tr>
+        <td class="info-label">Target Market</td>
+        <td colspan="3">{{ project.target_market }}</td>
+    </tr>
+    <tr>
+        <td class="info-label">Description</td>
+        <td colspan="3">{{ project.description }}</td>
+    </tr>
+</table>
+
+{% if market_analysis %}
+<h2>2. Market Analysis</h2>
+<table>
+    <tr>
+        <td align="center">
+            <div class="metric-label">TOTAL ADDRESSABLE MARKET (TAM)</div>
+            <div class="big-number">{{ market_analysis.tam|currency_format:project.currency }}</div>
+        </td>
+        <td align="center">
+            <div class="metric-label">SERVICEABLE MARKET (SAM)</div>
+            <div class="big-number">{{ market_analysis.sam|currency_format:project.currency }}</div>
+        </td>
+        <td align="center">
+            <div class="metric-label">OBTAINABLE MARKET (SOM)</div>
+            <div class="big-number">{{ market_analysis.som|currency_format:project.currency }}</div>
+        </td>
+        <td align="center">
+            <div class="metric-label">ANNUAL GROWTH RATE</div>
+            <div class="big-number">{{ market_analysis.growth_rate }}%</div>
+        </td>
+    </tr>
+</table>
+
+<h3>Market Trend (last {{ trend_items|length }} periods)</h3>
+<table>
+    <tr>
+        <th>Period</th>
+        {% for period, value in trend_items %}
+        <th>{{ period }}</th>
+        {% endfor %}
+    </tr>
+    <tr>
+        <td><strong>Value</strong></td>
+        {% for period, value in trend_items %}
+        <td>{{ value|currency_format:project.currency }}</td>
+        {% endfor %}
+    </tr>
+</table>
+{% endif %}
+
+{% if competitors %}
+<h2>3. Competitors Landscape</h2>
+<table>
+    <tr>
+        <th>#</th>
+        <th>Competitor</th>
+        <th>Position</th>
+        <th>Market Share</th>
+        <th>Funding</th>
+        <th>Founded</th>
+    </tr>
+    {% for comp in competitors %}
+    <tr>
+        <td>{{ forloop.counter }}</td>
+        <td><strong>{{ comp.name }}</strong></td>
+        <td>{{ comp.get_position_display }}</td>
+        <td>{{ comp.market_share }}%</td>
+        <td>{{ comp.funding|currency_format:project.currency }}</td>
+        <td>{{ comp.founded_year }}</td>
+    </tr>
+    {% endfor %}
+</table>
+{% endif %}
+
+{% if risk %}
+<h2>4. Risk Assessment</h2>
+<table style="table-layout: fixed;">
+    <tr>
+        <th width="35%">Risk Dimension</th>
+        <th width="15%">Score</th>
+        <th width="50%">Level</th>
+    </tr>
+    <tr>
+        <td>Market Risk</td>
+        <td>{{ risk.market_risk }}/100</td>
+        <td>
+            <table class="score-bar" style="width: 90mm; border-collapse: collapse;">
+                <tr>
+                    {% if risk.market_risk > 0 %}
+                    <td class="score-fill" style="width:{{ risk.market_risk }}%; background-color: {% if risk.market_risk > 50 %}#ef4444{% elif risk.market_risk > 25 %}#eab308{% else %}#10b981{% endif %};">&nbsp;</td>
+                    {% endif %}
+                    <td style="width: 100%;">&nbsp;</td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+    <tr>
+        <td>Financial Risk</td>
+        <td>{{ risk.financial_risk }}/100</td>
+        <td>
+            <table class="score-bar" style="width: 90mm; border-collapse: collapse;">
+                <tr>
+                    {% if risk.financial_risk > 0 %}
+                    <td class="score-fill" style="width:{{ risk.financial_risk }}%; background-color: {% if risk.financial_risk > 50 %}#ef4444{% elif risk.financial_risk > 25 %}#eab308{% else %}#10b981{% endif %};">&nbsp;</td>
+                    {% endif %}
+                    <td style="width: 100%;">&nbsp;</td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+    <tr>
+        <td>Competitive Risk</td>
+        <td>{{ risk.competitive_risk }}/100</td>
+        <td>
+            <table class="score-bar" style="width: 90mm; border-collapse: collapse;">
+                <tr>
+                    {% if risk.competitive_risk > 0 %}
+                    <td class="score-fill" style="width:{{ risk.competitive_risk }}%; background-color: {% if risk.competitive_risk > 50 %}#ef4444{% elif risk.competitive_risk > 25 %}#eab308{% else %}#10b981{% endif %};">&nbsp;</td>
+                    {% endif %}
+                    <td style="width: 100%;">&nbsp;</td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+    <tr>
+        <td>Operational Risk</td>
+        <td>{{ risk.operational_risk }}/100</td>
+        <td>
+            <table class="score-bar" style="width: 90mm; border-collapse: collapse;">
+                <tr>
+                    {% if risk.operational_risk > 0 %}
+                    <td class="score-fill" style="width:{{ risk.operational_risk }}%; background-color: {% if risk.operational_risk > 50 %}#ef4444{% elif risk.operational_risk > 25 %}#eab308{% else %}#10b981{% endif %};">&nbsp;</td>
+                    {% endif %}
+                    <td style="width: 100%;">&nbsp;</td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+
+<h2>5. SWOT Analysis</h2>
+<table>
+    <tr>
+        <td width="50%">
+            <div class="swot-strength"><strong>Strengths</strong>
+            {% for item in risk.swot.strengths %}
+            <p><strong>{{ item.title }}</strong><br>{{ item.detail }}</p>
+            {% endfor %}
+            </div>
+        </td>
+        <td width="50%">
+            <div class="swot-weakness"><strong>Weaknesses</strong>
+            {% for item in risk.swot.weaknesses %}
+            <p><strong>{{ item.title }}</strong><br>{{ item.detail }}</p>
+            {% endfor %}
+            </div>
+        </td>
+    </tr>
+    <tr>
+        <td width="50%">
+            <div class="swot-opportunity"><strong>Opportunities</strong>
+            {% for item in risk.swot.opportunities %}
+            <p><strong>{{ item.title }}</strong><br>{{ item.detail }}</p>
+            {% endfor %}
+            </div>
+        </td>
+        <td width="50%">
+            <div class="swot-threat"><strong>Threats</strong>
+            {% for item in risk.swot.threats %}
+            <p><strong>{{ item.title }}</strong><br>{{ item.detail }}</p>
+            {% endfor %}
+            </div>
+        </td>
+    </tr>
+</table>
+
+<h2>6. Strategic Recommendations</h2>
+{% for rec in risk.recommendations %}
+<div class="rec">
+    <span class="tag">{{ rec.category }}</span>
+    <span class="tag">{{ rec.priority }}</span>
+    <div class="rec-title">{{ forloop.counter }}. {{ rec.title }}</div>
+    <div>{{ rec.description }}</div>
+</div>
+{% endfor %}
+{% endif %}
+
+<div class="footer">
+    Generated by Smart Failure Detection &middot; AI-Powered Risk &amp; Failure Detection System
+</div>
+
+</body>
+</html>
