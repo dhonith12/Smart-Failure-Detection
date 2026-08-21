@@ -154,3 +154,58 @@ class RiskAssessment(models.Model):
 
     def __str__(self):
         return f"Risk Assessment for {self.project.name}"
+
+
+class AIRecommendation(models.Model):
+    SOURCE_CHOICES = [
+        ('ai', 'AI Generated'),
+        ('rule_based', 'Rule-Based Engine'),
+        ('hybrid', 'Hybrid (AI + Rules)'),
+    ]
+
+    STATUS_CHOICES = [
+        ('generated', 'Generated'),
+        ('reviewed', 'Reviewed'),
+        ('accepted', 'Accepted'),
+        ('rejected', 'Rejected'),
+    ]
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='ai_recommendations')
+    source = models.CharField(max_length=20, choices=SOURCE_CHOICES, default='ai')
+    provider = models.CharField(max_length=50, default='', help_text="LLM provider used (Gemini, OpenAI, etc.)")
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='generated')
+    phase = models.CharField(max_length=30, default='recommendation', help_text="Analysis phase (recommendation, mitigation, synthesis)")
+
+    strategic_recommendations = models.JSONField(default=list, help_text="AI-generated strategic recommendations")
+    mitigation_plan = models.JSONField(default=dict, help_text="AI-generated mitigation and improvement plan")
+    synthesis = models.JSONField(default=dict, help_text="Synthesized analysis output (go/no-go, priorities, etc.)")
+    risk_analysis = models.JSONField(default=dict, help_text="AI risk analysis insights")
+    executive_summary = models.TextField(blank=True, default='', help_text="Executive summary of the AI analysis")
+
+    confidence_level = models.CharField(max_length=20, default='medium', help_text="AI confidence level")
+    processing_time_ms = models.IntegerField(default=0, help_text="Time taken for AI analysis in milliseconds")
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"AI Recommendations for {self.project.name} ({self.source})"
+
+    def get_go_no_go(self):
+        if self.synthesis:
+            return self.synthesis.get('go_no_go_recommendation', 'Pending')
+        return 'Pending'
+
+    def get_top_priorities(self):
+        if self.synthesis:
+            return self.synthesis.get('top_3_priorities', [])
+        return []
+
+    def get_recommendations_count(self):
+        return len(self.strategic_recommendations.get('recommendations', [])) if self.strategic_recommendations else 0
+
+    def get_mitigations_count(self):
+        return len(self.mitigation_plan.get('mitigations', [])) if self.mitigation_plan else 0

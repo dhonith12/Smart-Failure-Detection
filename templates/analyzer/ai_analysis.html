@@ -1,0 +1,444 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}AI Strategic Analysis - {{ project.name }}{% endblock %}
+
+{% block content %}
+<style>
+.ai-source-badge { font-size: 0.7rem; vertical-align: middle; }
+.phase-indicator { display: inline-flex; align-items: center; gap: 4px; font-size: 0.75rem; }
+.phase-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.phase-dot.done { background: #10b981; }
+.phase-dot.active { background: #f59e0b; animation: pulse 1.5s infinite; }
+.phase-dot.pending { background: #6b7280; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+.card-glow { border: 1px solid rgba(139,92,246,0.3); box-shadow: 0 0 15px rgba(139,92,246,0.1); }
+.go-badge { font-size: 1rem; padding: 6px 16px; border-radius: 20px; }
+.priority-item { border-left: 3px solid #8b5cf6; padding-left: 12px; margin-bottom: 8px; }
+.mitigation-card { border-left: 3px solid; padding: 10px 14px; margin-bottom: 10px; border-radius: 0 6px 6px 0; background: rgba(139,92,246,0.04); }
+.mitigation-card.market { border-color: #3b82f6; }
+.mitigation-card.financial { border-color: #10b981; }
+.mitigation-card.competitive { border-color: #f59e0b; }
+.mitigation-card.operational { border-color: #ef4444; }
+</style>
+
+<div class="row mb-3">
+    <div class="col-12 d-flex justify-content-between align-items-center page-toolbar">
+        <div>
+            <h4 class="mb-0"><i class="bi bi-robot me-2 text-purple" style="color:#8b5cf6 !important"></i>AI Strategic Analysis</h4>
+            <small class="text-muted">{{ project.name }} {% if ai_rec %} | {{ ai_rec.provider }} | {{ ai_rec.processing_time_ms }}ms{% endif %}</small>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <form method="post" action="{% url 'run_ai_analysis' project.id %}" class="d-inline">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm" style="background:#8b5cf6;color:white" id="runAiBtn">
+                    <span id="aiBtnText"><i class="bi bi-stars me-1"></i>{% if ai_rec %}Re-run Analysis{% else %}Run AI Analysis{% endif %}</span>
+                    <span id="aiBtnSpinner" class="d-none">
+                        <span class="spinner-border spinner-border-sm me-1" role="status"></span>Analyzing...
+                    </span>
+                </button>
+            </form>
+            <a href="{% url 'recommendations' project.id %}" class="btn btn-outline-warning btn-sm">
+                <i class="bi bi-lightbulb me-1"></i>Rule-Based Recs
+            </a>
+            <a href="{% url 'risk_assessment' project.id %}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-shield-exclamation me-1"></i>Risk
+            </a>
+        </div>
+    </div>
+</div>
+
+{% if ai_rec %}
+<!-- Agent Workflow Phases -->
+<div class="row mb-3">
+    <div class="col-12">
+        <div class="card border-secondary py-2 px-3">
+            <div class="d-flex align-items-center gap-3 flex-wrap">
+                <small class="text-muted me-1">Workflow Phases:</small>
+                <span class="phase-indicator"><span class="phase-dot done"></span> Context</span>
+                <span class="phase-indicator"><span class="phase-dot done"></span> Risk Analysis</span>
+                <span class="phase-indicator"><span class="phase-dot done"></span> Strategy</span>
+                <span class="phase-indicator"><span class="phase-dot done"></span> Mitigation</span>
+                <span class="phase-indicator"><span class="phase-dot done"></span> Synthesis</span>
+                <span class="ms-auto">
+                    <span class="badge {% if ai_rec.source == 'ai' %}bg-success{% else %}bg-secondary{% endif %} ai-source-badge">
+                        <i class="bi bi-{% if ai_rec.source == 'ai' %}sparkle{% else %}gear{% endif %} me-1"></i>{{ ai_rec.source|title }}
+                    </span>
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Executive Summary + Go/No-Go -->
+<div class="row g-3 mb-3">
+    <div class="col-md-8">
+        <div class="card card-glow h-100">
+            <div class="card-header py-2">
+                <h6 class="mb-0"><i class="bi bi-clipboard2-pulse me-2" style="color:#8b5cf6"></i>Executive Summary</h6>
+            </div>
+            <div class="card-body">
+                <p class="mb-3" style="font-size:0.95rem;line-height:1.6">{{ ai_rec.executive_summary|default:"No summary available." }}</p>
+                {% if ai_rec.synthesis.overall_assessment %}
+                <p class="text-muted mb-0" style="font-size:0.85rem">{{ ai_rec.synthesis.overall_assessment }}</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card card-glow h-100">
+            <div class="card-body text-center py-4">
+                <div class="mb-2">
+                    {% with gonogo=ai_rec.get_go_no_go %}
+                    {% if gonogo == 'Strong Go' %}
+                        <span class="go-badge bg-success text-white"><i class="bi bi-check-circle-fill me-1"></i>Strong Go</span>
+                    {% elif gonogo == 'Conditional Go' %}
+                        <span class="go-badge bg-warning text-dark"><i class="bi bi-exclamation-triangle-fill me-1"></i>Conditional Go</span>
+                    {% elif gonogo == 'Proceed with Caution' %}
+                        <span class="go-badge bg-danger text-white"><i class="bi bi-shield-exclamation me-1"></i>Proceed with Caution</span>
+                    {% else %}
+                        <span class="go-badge bg-dark text-white"><i class="bi bi-x-circle-fill me-1"></i>{{ gonogo }}</span>
+                    {% endif %}
+                    {% endwith %}
+                </div>
+                <small class="text-muted d-block mt-2">AI Recommendation</small>
+                <div class="mt-3">
+                    <span class="badge bg-secondary"><i class="bi bi-speedometer me-1"></i>Confidence: {{ ai_rec.confidence_level|title }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Top 3 Priorities -->
+{% if ai_rec.get_top_priorities %}
+<div class="row mb-3">
+    <div class="col-12">
+        <div class="card border-secondary">
+            <div class="card-header py-2">
+                <h6 class="mb-0"><i class="bi bi-flag me-2 text-warning"></i>Top 3 Priorities</h6>
+            </div>
+            <div class="card-body">
+                <div class="row g-2">
+                    {% for priority in ai_rec.get_top_priorities %}
+                    <div class="col-md-4">
+                        <div class="priority-item">
+                            <div class="d-flex align-items-center mb-1">
+                                <span class="badge me-2" style="background:#8b5cf6">{{ forloop.counter }}</span>
+                                <strong style="font-size:0.9rem">{{ priority }}</strong>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Strategic Recommendations -->
+{% if ai_rec.strategic_recommendations.recommendations %}
+<div class="row mb-3">
+    <div class="col-12">
+        <div class="card border-secondary">
+            <div class="card-header py-2 d-flex justify-content-between align-items-center">
+                <h6 class="mb-0"><i class="bi bi-lightbulb me-2 text-warning"></i>Strategic Recommendations ({{ ai_rec.get_recommendations_count }})</h6>
+                <span class="badge" style="background:#8b5cf6">{{ ai_rec.provider }}</span>
+            </div>
+            <div class="card-body p-2">
+                {% for rec in ai_rec.strategic_recommendations.recommendations %}
+                <div class="recommendation-card mb-2 p-2 px-3 rounded border border-secondary">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <div>
+                            <span class="badge bg-secondary me-1 py-0">{{ rec.category }}</span>
+                            {% if rec.priority == 'Critical' %}
+                                <span class="badge bg-dark py-0">Critical</span>
+                            {% elif rec.priority == 'High' %}
+                                <span class="badge bg-danger py-0">High</span>
+                            {% elif rec.priority == 'Medium' %}
+                                <span class="badge bg-warning text-dark py-0">Medium</span>
+                            {% else %}
+                                <span class="badge bg-success py-0">Low</span>
+                            {% endif %}
+                            {% if rec.timeline %}
+                            <span class="badge bg-info text-dark py-0 ms-1">{{ rec.timeline }}</span>
+                            {% endif %}
+                        </div>
+                        <span class="text-muted" style="font-size:0.7rem">#{{ forloop.counter }}</span>
+                    </div>
+                    <h6 class="mb-1" style="font-size:0.9rem">{{ rec.title }}</h6>
+                    <p class="text-muted mb-1" style="font-size:0.8rem">{{ rec.description }}</p>
+                    {% if rec.expected_impact %}
+                    <small class="text-success"><i class="bi bi-arrow-up-right me-1"></i>{{ rec.expected_impact }}</small>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Mitigation Plan -->
+{% if ai_rec.mitigation_plan.mitigations %}
+<div class="row mb-3">
+    <div class="col-12">
+        <div class="card border-secondary">
+            <div class="card-header py-2">
+                <h6 class="mb-0"><i class="bi bi-shield-check me-2 text-success"></i>Mitigation & Improvement Plan</h6>
+            </div>
+            <div class="card-body">
+                {% if ai_rec.mitigation_plan.executive_summary %}
+                <p class="text-muted mb-3" style="font-size:0.85rem">{{ ai_rec.mitigation_plan.executive_summary }}</p>
+                {% endif %}
+
+                <div class="row g-2 mb-3">
+                    {% for mit in ai_rec.mitigation_plan.mitigations %}
+                    <div class="col-md-6">
+                        <div class="mitigation-card {{ mit.risk_dimension|lower }}">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <strong style="font-size:0.9rem"><i class="bi bi-shield-exclamation me-1"></i>{{ mit.risk_dimension }} Risk</strong>
+                                <span class="badge {% if mit.severity == 'Critical' %}bg-danger{% elif mit.severity == 'High' %}bg-warning text-dark{% else %}bg-info text-dark{% endif %} py-0">{{ mit.severity }}</span>
+                            </div>
+
+                            <div class="mb-2">
+                                <small class="text-muted fw-bold d-block mb-1">Root Causes:</small>
+                                {% for cause in mit.root_causes %}
+                                <small class="d-block text-muted" style="font-size:0.78rem">&bull; {{ cause }}</small>
+                                {% endfor %}
+                            </div>
+
+                            <div class="mb-2">
+                                <small class="text-muted fw-bold d-block mb-1">Mitigation Strategies:</small>
+                                {% for strategy in mit.mitigation_strategies %}
+                                <small class="d-block text-muted" style="font-size:0.78rem">&bull; {{ strategy }}</small>
+                                {% endfor %}
+                            </div>
+
+                            <div class="mb-2">
+                                <small class="text-muted fw-bold d-block mb-1">Action Items:</small>
+                                {% for action in mit.improvement_actions %}
+                                <small class="d-block text-muted" style="font-size:0.78rem">&bull; {{ action }}</small>
+                                {% endfor %}
+                            </div>
+
+                            {% if mit.kpi_targets %}
+                            <div class="mb-2">
+                                <small class="text-muted fw-bold d-block mb-1">KPI Targets:</small>
+                                {% for kpi in mit.kpi_targets %}
+                                <small class="d-block text-muted" style="font-size:0.78rem">&bull; <strong>{{ kpi.metric }}</strong>: {{ kpi.target }}</small>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+
+                            {% if mit.risk_transfer_options %}
+                            <div class="mb-2">
+                                <small class="text-muted fw-bold d-block mb-1">Risk Transfer Options:</small>
+                                {% for opt in mit.risk_transfer_options %}
+                                <small class="d-block text-muted" style="font-size:0.78rem">&bull; {{ opt }}</small>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+
+                            {% if mit.contingency_plan %}
+                            <div class="mt-2 p-2 rounded" style="background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.15)">
+                                <small class="fw-bold text-danger"><i class="bi bi-exclamation-triangle me-1"></i>Contingency:</small>
+                                <small class="text-muted d-block" style="font-size:0.78rem">{{ mit.contingency_plan }}</small>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Quick Wins -->
+                {% if ai_rec.mitigation_plan.quick_wins %}
+                <div class="card border-secondary p-3 mb-2" style="background:rgba(16,185,129,0.04)">
+                    <h6 class="mb-2" style="font-size:0.85rem"><i class="bi bi-lightning-charge text-success me-1"></i>Quick Wins (First 2 Weeks)</h6>
+                    {% for win in ai_rec.mitigation_plan.quick_wins %}
+                    <small class="d-block text-muted mb-1" style="font-size:0.8rem">&bull; {{ win }}</small>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <!-- Long-term Initiatives -->
+                {% if ai_rec.mitigation_plan.long_term_initiatives %}
+                <div class="card border-secondary p-3" style="background:rgba(59,130,246,0.04)">
+                    <h6 class="mb-2" style="font-size:0.85rem"><i class="bi bi-rocket text-primary me-1"></i>Long-term Initiatives (3-6 Months)</h6>
+                    {% for init in ai_rec.mitigation_plan.long_term_initiatives %}
+                    <small class="d-block text-muted mb-1" style="font-size:0.8rem">&bull; {{ init }}</small>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                {% if ai_rec.mitigation_plan.dependencies %}
+                <div class="mt-2">
+                    <small class="text-muted fw-bold"><i class="bi bi-link-45deg me-1"></i>Dependencies:</small>
+                    {% for dep in ai_rec.mitigation_plan.dependencies %}
+                    <small class="d-block text-muted" style="font-size:0.78rem">&bull; {{ dep }}</small>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Expected Outcome -->
+{% if ai_rec.synthesis.expected_outcome %}
+<div class="row mb-3">
+    <div class="col-12">
+        <div class="card border-secondary">
+            <div class="card-body py-3 text-center">
+                <h6 class="text-muted mb-2"><i class="bi bi-graph-up-arrow me-1"></i>Expected Outcome</h6>
+                <p class="mb-0" style="font-size:0.95rem;line-height:1.6">{{ ai_rec.synthesis.expected_outcome }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% else %}
+<!-- No AI Analysis Yet -->
+<div class="card border-secondary">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-robot display-3 text-muted"></i>
+        <h5 class="mt-3 text-muted">No AI Analysis Yet</h5>
+        <p class="text-muted small mb-3">
+            Run the AI-powered strategic analysis to get Gemini/OpenAI-generated recommendations, 
+            mitigation plans, and a go/no-go assessment using LangGraph agent workflows.
+        </p>
+        <div class="d-flex justify-content-center gap-3 mb-3">
+            <div class="text-center">
+                <i class="bi bi-stars text-muted" style="font-size:1.5rem"></i>
+                <div><small class="text-muted">AI Recommendations</small></div>
+            </div>
+            <div class="text-center">
+                <i class="bi bi-shield-check text-muted" style="font-size:1.5rem"></i>
+                <div><small class="text-muted">Mitigation Plans</small></div>
+            </div>
+            <div class="text-center">
+                <i class="bi bi-diagram-3 text-muted" style="font-size:1.5rem"></i>
+                <div><small class="text-muted">Agent Workflow</small></div>
+            </div>
+        </div>
+        <form method="post" action="{% url 'run_ai_analysis' project.id %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-lg" style="background:#8b5cf6;color:white">
+                <i class="bi bi-stars me-2"></i>Launch AI Analysis
+            </button>
+        </form>
+        <p class="text-muted mt-2" style="font-size:0.75rem">Requires GEMINI_API_KEY or OPENAI_API_KEY environment variable</p>
+    </div>
+</div>
+{% endif %}
+
+<!-- Back -->
+<div class="row mt-3 mb-3">
+    <div class="col-12">
+        <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+        </a>
+    </div>
+</div>
+
+<!-- Loading Overlay -->
+<div id="loadingOverlay" class="d-none" style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:9999;display:flex;align-items:center;justify-content:center;">
+    <div class="text-center p-4 p-md-5 rounded-4 loading-panel" style="background:var(--bs-body-bg);box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+        <div class="mb-4">
+            <div class="spinner-border" style="width:3rem;height:3rem;color:#8b5cf6" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+        <h5 class="mb-3">Running AI Agent Workflow</h5>
+        <ul class="list-unstyled text-start" id="progressSteps">
+            <li class="py-2 step-pending" data-step="gather">
+                <i class="bi bi-circle me-2 text-secondary"></i>
+                <span>Gathering project context...</span>
+            </li>
+            <li class="py-2 step-pending" data-step="risk">
+                <i class="bi bi-circle me-2 text-secondary"></i>
+                <span>Analyzing risk dimensions...</span>
+            </li>
+            <li class="py-2 step-pending" data-step="strategy">
+                <i class="bi bi-circle me-2 text-secondary"></i>
+                <span>Generating strategic recommendations...</span>
+            </li>
+            <li class="py-2 step-pending" data-step="mitigate">
+                <i class="bi bi-circle me-2 text-secondary"></i>
+                <span>Building mitigation plans...</span>
+            </li>
+            <li class="py-2 step-pending" data-step="synth">
+                <i class="bi bi-circle me-2 text-secondary"></i>
+                <span>Synthesizing final analysis...</span>
+            </li>
+        </ul>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function getGC() {
+    return document.documentElement.getAttribute('data-bs-theme') === 'light'
+        ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.1)';
+}
+function getTC() {
+    return document.documentElement.getAttribute('data-bs-theme') === 'light'
+        ? '#6b7280' : '#9ca3af';
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    var aiBtn = document.getElementById('runAiBtn');
+    if (aiBtn) {
+        aiBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            var overlay = document.getElementById('loadingOverlay');
+            overlay.classList.remove('d-none');
+            overlay.style.display = 'flex';
+            aiBtn.disabled = true;
+
+            var steps = [
+                { el: document.querySelector('[data-step="gather"]'), delay: 500 },
+                { el: document.querySelector('[data-step="risk"]'), delay: 2000 },
+                { el: document.querySelector('[data-step="strategy"]'), delay: 4000 },
+                { el: document.querySelector('[data-step="mitigate"]'), delay: 6000 },
+                { el: document.querySelector('[data-step="synth"]'), delay: 8000 }
+            ];
+
+            function markStep(stepEl, state) {
+                stepEl.querySelectorAll('i').forEach(function(icon) { icon.className = 'bi me-2'; });
+                stepEl.className = 'py-2 step-' + state;
+            }
+
+            steps.forEach(function(s) { if (s.el) markStep(s.el, 'pending'); });
+
+            steps.forEach(function(s) {
+                if (!s.el) return;
+                setTimeout(function() {
+                    var prev = s.el.previousElementSibling;
+                    if (prev) markStep(prev, 'done');
+                    markStep(s.el, 'active');
+                }, s.delay);
+            });
+
+            setTimeout(function() {
+                var last = steps[steps.length - 1].el;
+                if (last) markStep(last, 'done');
+                aiBtn.closest('form').submit();
+            }, 10000);
+        });
+    }
+
+    {% if ai_rec and ai_rec.strategic_recommendations.recommendations %}
+    var recs = {{ ai_rec.strategic_recommendations.recommendations|safe }};
+    if (recs && recs.length > 0) {
+        var categories = {};
+        recs.forEach(function(r) { categories[r.category] = (categories[r.category] || 0) + 1; });
+    }
+    {% endif %}
+});
+</script>
+{% endblock %}

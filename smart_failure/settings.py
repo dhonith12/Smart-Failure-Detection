@@ -150,3 +150,15 @@ if not DEBUG:
     SECURE_SSL_REDIRECT = True
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+
+
+# AI / LLM Configuration
+# Set GEMINI_API_KEY or OPENAI_API_KEY in environment for AI-powered recommendations
+# Without these keys, the system falls back to rule-based recommendations
+AI_CONFIG = {
+    'GEMINI_API_KEY': os.environ.get('GEMINI_API_KEY', ''),
+    'OPENAI_API_KEY': os.environ.get('OPENAI_API_KEY', ''),
+    'OPENAI_MODEL': os.environ.get('OPENAI_MODEL', 'gpt-4o-mini'),
+    'ENABLE_AI_RECOMMENDATIONS': os.environ.get('ENABLE_AI_RECOMMENDATIONS', 'true').lower() == 'true',
+    'AI_TIMEOUT_SECONDS': int(os.environ.get('AI_TIMEOUT_SECONDS', '30')),
+}

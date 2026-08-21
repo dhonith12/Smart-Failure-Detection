@@ -3,7 +3,8 @@ from django.contrib import messages
 from django.http import JsonResponse, HttpResponse
 from django.views.decorators.http import require_POST
 import json
-from .models import Project, MarketAnalysis, Competitor, RiskAssessment
+import time
+from .models import Project, MarketAnalysis, Competitor, RiskAssessment, AIRecommendation
 from .forms import ProjectForm
 
 # Currency conversion rates to INR
@@ -783,3 +784,114 @@ def _generate_swot(project, m_risk, f_risk, c_risk, o_risk):
         'opportunities': opportunities,
         'threats': threats,
     }
+
+
+def ai_analysis(request, project_id):
+    project = get_object_or_404(Project, pk=project_id)
+    request.session['current_project_id'] = project.id
+
+    risk = getattr(project, 'riskassessment', None)
+    if not risk:
+        _run_ml_predictions(project)
+        return redirect('ai_analysis', project_id=project.id)
+
+    ai_rec = None
+    existing_recs = project.ai_recommendations.filter(status__in=['generated', 'reviewed'])
+    if existing_recs.exists():
+        ai_rec = existing_recs.first()
+
+    return render(request, 'analyzer/ai_analysis.html', {
+        'project': project,
+        'risk': risk,
+        'ai_rec': ai_rec,
+        'competitors': project.competitors.all(),
+    })
+
+
+def run_ai_analysis(request, project_id):
+    if request.method != 'POST':
+        return redirect('ai_analysis', project_id=project_id)
+
+    project = get_object_or_404(Project, pk=project_id)
+    risk = getattr(project, 'riskassessment', None)
+    if not risk:
+        messages.warning(request, 'Complete risk assessment first.')
+        return redirect('risk_assessment', project_id=project.id)
+
+    start_time = time.time()
+
+    try:
+        from .ai.agent_workflow import run_agent_analysis
+        result = run_agent_analysis(project.id)
+    except Exception as e:
+        messages.error(request, f'AI analysis failed: {str(e)}')
+        return redirect('ai_analysis', project_id=project.id)
+
+    processing_time = int((time.time() - start_time) * 1000)
+
+    source = result.get('strategic_recommendations', {}).get('source', 'rule_based')
+    provider = result.get('strategic_recommendations', {}).get('provider', 'Rule-Based')
+
+    synthesis = result.get('synthesis', {})
+    exec_summary = synthesis.get('overall_assessment', '')
+
+    ai_rec = AIRecommendation.objects.create(
+        project=project,
+        source=source,
+        provider=provider,
+        strategic_recommendations=result.get('strategic_recommendations', {}),
+        mitigation_plan=result.get('mitigation_plan', {}),
+        synthesis=synthesis,
+        risk_analysis=result.get('risk_summary', {}),
+        executive_summary=exec_summary,
+        confidence_level=synthesis.get('confidence_level', 'medium'),
+        processing_time_ms=processing_time,
+    )
+
+    messages.success(request, f'AI analysis completed using {provider} in {processing_time}ms')
+    return redirect('ai_analysis', project_id=project.id)
+
+
+def api_ai_analysis(request, project_id):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'POST required'}, status=405)
+
+    project = get_object_or_404(Project, pk=project_id)
+    risk = getattr(project, 'riskassessment', None)
+    if not risk:
+        return JsonResponse({'error': 'Risk assessment required first'}, status=400)
+
+    start_time = time.time()
+
+    try:
+        from .ai.agent_workflow import run_agent_analysis
+        result = run_agent_analysis(project.id)
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
+
+    processing_time = int((time.time() - start_time) * 1000)
+
+    synthesis = result.get('synthesis', {})
+
+    ai_rec = AIRecommendation.objects.create(
+        project=project,
+        source=result.get('strategic_recommendations', {}).get('source', 'rule_based'),
+        provider=result.get('strategic_recommendations', {}).get('provider', 'Rule-Based'),
+        strategic_recommendations=result.get('strategic_recommendations', {}),
+        mitigation_plan=result.get('mitigation_plan', {}),
+        synthesis=synthesis,
+        risk_analysis=result.get('risk_summary', {}),
+        executive_summary=synthesis.get('overall_assessment', ''),
+        confidence_level=synthesis.get('confidence_level', 'medium'),
+        processing_time_ms=processing_time,
+    )
+
+    return JsonResponse({
+        'id': ai_rec.id,
+        'source': ai_rec.source,
+        'provider': ai_rec.provider,
+        'processing_time_ms': processing_time,
+        'synthesis': synthesis,
+        'strategic_recommendations': result.get('strategic_recommendations', {}).get('recommendations', []),
+        'mitigation_plan': result.get('mitigation_plan', {}),
+    })

@@ -9,6 +9,9 @@
 [![Django 5.2](https://img.shields.io/badge/Django-5.2-092E20?logo=django)](https://www.djangoproject.com/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![scikit-learn](https://img.shields.io/badge/ML-scikit--learn-F7931E?logo=scikit-learn&logoColor=white)](https://scikit-learn.org/)
+[![Gemini](https://img.shields.io/badge/LLM-Google%20Gemini-4285F4?logo=google&logoColor=white)](https://ai.google.dev/)
+[![OpenAI](https://img.shields.io/badge/LLM-OpenAI-412991?logo=openai&logoColor=white)](https://openai.com/)
+[![LangGraph](https://img.shields.io/badge/Agents-LangGraph-1C3C3C?logo=langchain&logoColor=white)](https://www.langchain.com/langgraph)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue)](LICENSE)
 
 **Live site:** [https://smart-failure-detection-x7mf.onrender.com](https://smart-failure-detection-x7mf.onrender.com)
@@ -38,12 +41,13 @@
 | 7 | [ML Pipeline](#ml-pipeline) | Feature extraction, model training, and prediction flow |
 | 8 | [Risk Scoring Algorithm](#risk-scoring-algorithm) | Market, financial, competitive, and operational risk computation |
 | 9 | [Recommendation Engine](#recommendation-engine) | Rule-based prioritized action plan generation |
-| 10 | [Project Showcase](#project-showcase) | Screenshots of all major pages |
-| 11 | [Getting Started](#getting-started) | Prerequisites, installation, and local setup |
-| 12 | [Deployment on Render](#deployment-on-render) | GitHub + Render CI/CD pipeline |
-| 13 | [Project Structure](#project-structure) | Directory layout and file descriptions |
-| 14 | [URL Routes](#url-routes) | All endpoint patterns |
-| 15 | [Developer Information](#developer-information) | Credits and contact |
+| 10 | [AI Strategic Analysis (Milestone 3)](#ai-strategic-analysis-milestone-3) | Gemini/OpenAI recommendations, mitigation engine, and LangGraph agent workflows |
+| 11 | [Project Showcase](#project-showcase) | Screenshots of all major pages |
+| 12 | [Getting Started](#getting-started) | Prerequisites, installation, and local setup |
+| 13 | [Deployment on Render](#deployment-on-render) | GitHub + Render CI/CD pipeline |
+| 14 | [Project Structure](#project-structure) | Directory layout and file descriptions |
+| 15 | [URL Routes](#url-routes) | All endpoint patterns |
+| 16 | [Developer Information](#developer-information) | Credits and contact |
 
 ---
 
@@ -76,6 +80,7 @@ Smart Failure Detection addresses this problem by combining machine learning mod
 3. Computes multi-dimensional risk scores using a rule-based engine
 4. Produces prioritized, categorized recommendations tailored to the project's industry and risk profile
 5. Works both online (live API data) and offline (trained models + fallback generator)
+6. Runs a LangGraph agent workflow that produces AI-generated strategic recommendations, mitigation plans, and a go/no-go executive synthesis via Gemini/OpenAI
 
 ### Objectives
 
@@ -97,28 +102,32 @@ The application follows a four-layer architecture:
 ┌─────────────────────────────────────────────────────────────────────┐
 │                        Presentation Layer                            │
 │   Django Templates + Bootstrap 5 + Chart.js + Custom CSS/JS         │
-│   Pages: Dashboard, Project Input, Risk Assessment, Recommendations │
+│   Pages: Dashboard, Project Input, Risk Assessment, Recommendations,│
+│          AI Analysis                                                 │
 └──────────────────────────────────┬──────────────────────────────────┘
                                    │ HTTP (GET / POST)
 ┌──────────────────────────────────▼──────────────────────────────────┐
 │                         Application Layer                            │
 │   Views (analyzer/views.py) -- dashboard, project_input, risk,      │
-│   recommendations, delete + risk-scoring & recommendation engines   │
+│   recommendations, ai_analysis, delete + risk-scoring &             │
+│   recommendation engines                                             │
 │   Forms (analyzer/forms.py) -- ProjectForm validation                │
-└──────────────────────────────────┬──────────────────────────────────┘
-                                   │ ORM / Service Calls
-┌──────────────────────────────────▼──────────────────────────────────┐
-│                      Machine Learning Layer                          │
-│   predict.py   -> predict_market_analysis(), predict_competitors()  │
-│   realtime.py  -> Wikipedia + World Bank live data                   │
-│   market_model.py / competitor_model.py -> trained models           │
-│   data_generator.py -> synthetic training data                       │
-└──────────────────────────────────┬──────────────────────────────────┘
-                                   │ Persistence
-┌──────────────────────────────────▼──────────────────────────────────┐
+└───────────────┬──────────────────────────────────┬──────────────────┘
+                │ ORM / Service Calls              │ Agent invocation
+┌───────────────▼──────────────────────┐  ┌────────▼─────────────────┐
+│        Machine Learning Layer        │  │     AI / Agent Layer      │
+│  predict.py -> 3-tier prediction     │  │  analyzer/ai/            │
+│  realtime.py -> Wikipedia + World    │  │   llm_client.py (Gemini/ │
+│                 Bank live data       │  │      OpenAI/Fallback)    │
+│  market_model.py / competitor_model  │  │   recommendation_engine  │
+│  data_generator.py -> training data  │  │   mitigation_engine.py   │
+└───────────────┬──────────────────────┘  │   agent_workflow.py      │
+                │ Persistence             │   (LangGraph StateGraph) │
+┌───────────────▼─────────────────────────▼──────────────────────────┐
 │                          Data Layer                                  │
 │   PostgreSQL (prod) / SQLite (local)                                 │
-│   Models: Project, MarketAnalysis, Competitor, RiskAssessment        │
+│   Models: Project, MarketAnalysis, Competitor, RiskAssessment,       │
+│           AIRecommendation                                           │
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -159,6 +168,8 @@ The three-tier pipeline ensures the system always produces results:
 | **Competitor Analysis** | Generated competitor landscape with market share, funding, position, strengths, weaknesses |
 | **Risk Assessment** | Overall risk score (0-100) plus market, financial, competitive, and operational sub-scores |
 | **Recommendations** | Prioritized, categorized action items tailored to industry and risk profile |
+| **AI Strategic Analysis** | Gemini/OpenAI-powered strategic recommendations, mitigation plan, and go/no-go synthesis with rule-based fallback |
+| **LangGraph Agent Workflow** | Multi-phase agent pipeline (context gather → risk analysis → strategic recs → mitigation planning → synthesis) |
 | **Live Data Mode** | Fetches real-time data from Wikipedia and World Bank APIs with automatic fallback |
 | **Multi-Currency Support** | INR, USD, EUR, GBP, JPY, AUD, CAD, SGD, AED with compact formatting |
 | **Dark / Light Theme** | Modern Bootstrap 5 + Chart.js UI with persistent theme toggle |
@@ -174,6 +185,8 @@ The three-tier pipeline ensures the system always produces results:
 | Backend | Python 3.11, Django 5.2 |
 | Database | PostgreSQL 18 (production), SQLite (local development) |
 | ML / Data Science | scikit-learn 1.8, pandas 3.0, numpy 2.4, joblib 1.5 |
+| LLM Providers | Google Gemini (`google-generativeai`), OpenAI (`openai`) |
+| Agent Framework | LangGraph 0.2+, LangChain Core 0.3+ |
 | External APIs | Wikipedia REST API v1, World Bank API v2 (via `requests`) |
 | Frontend | HTML5, CSS3, JavaScript, Bootstrap 5.3, Bootstrap Icons 1.11, Chart.js 4.4 |
 | Production Server | Gunicorn 21+ |
@@ -192,6 +205,7 @@ The three-tier pipeline ensures the system always produces results:
 Project 1 ──── 1 MarketAnalysis
 Project 1 ──── N Competitor
 Project 1 ──── 1 RiskAssessment
+Project 1 ──── N AIRecommendation
 ```
 
 ### Project
@@ -255,7 +269,32 @@ Project 1 ──── 1 RiskAssessment
 | operational_risk | DecimalField(5,2) | Operational risk score |
 | risk_level | CharField(20) | Low / Medium / High / Critical |
 | recommendations | JSONField | List of `{category, priority, title, description}` |
+| swot | JSONField | SWOT analysis `{strengths, weaknesses, opportunities, threats}` |
 | created_at | DateTimeField | Auto-set on creation |
+
+### AIRecommendation
+
+Stores one full output of the LangGraph AI analysis pipeline per run.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| id | AutoField | Primary key |
+| project | ForeignKey(Project) | FK to Project (CASCADE), related name `ai_recommendations` |
+| source | CharField(20) | `ai` / `rule_based` / `hybrid` |
+| provider | CharField(50) | LLM provider used (Gemini, OpenAI, Rule-Based Engine) |
+| status | CharField(20) | `generated` / `reviewed` / `accepted` / `rejected` |
+| phase | CharField(30) | Analysis phase tag (recommendation, mitigation, synthesis) |
+| strategic_recommendations | JSONField | AI strategic recommendations (`{recommendations: [...]}`) |
+| mitigation_plan | JSONField | Mitigation & improvement plan (`{mitigations: [...], quick_wins: [...]}`) |
+| synthesis | JSONField | Final agent synthesis (go/no-go, top priorities, expected outcome) |
+| risk_analysis | JSONField | AI risk analysis insights (key findings, trajectory, priority areas) |
+| executive_summary | TextField | Executive summary of the analysis |
+| confidence_level | CharField(20) | AI confidence level (High / Medium / Low) |
+| processing_time_ms | IntegerField | Total agent workflow execution time in ms |
+| created_at | DateTimeField | Auto-set on creation |
+| updated_at | DateTimeField | Auto-set on update |
+
+**Helper methods:** `get_go_no_go()`, `get_top_priorities()`, `get_recommendations_count()`, `get_mitigations_count()`
 
 ---
 
@@ -433,6 +472,112 @@ Each recommendation includes a category, priority level (High/Medium/Low), title
 
 ---
 
+## AI Strategic Analysis (Milestone 3)
+
+Milestone 3 adds a full LLM-powered strategic analysis layer on top of the rule-based engine. It consists of three integrated components:
+
+1. **Gemini / OpenAI integration** for strategic recommendations
+2. **Mitigation & improvement suggestion engine**
+3. **LangGraph multi-phase agent workflow**
+
+All AI modules live in `analyzer/ai/` and degrade gracefully: if no API key is configured (or an LLM call fails), every component falls back to a detailed deterministic rule-based generator so the feature never breaks.
+
+### 1. LLM Client Layer (`analyzer/ai/llm_client.py`)
+
+A pluggable provider abstraction with three implementations selected automatically in this order:
+
+| Priority | Provider | Env Var | Model |
+|----------|----------|---------|-------|
+| 1 | `GeminiClient` | `GEMINI_API_KEY` | `gemini-1.5-flash` (temp 0.7, top_p 0.9) |
+| 2 | `OpenAIClient` | `OPENAI_API_KEY` | `OPENAI_MODEL` or default `gpt-4o-mini` |
+| 3 | `FallbackClient` | none required | raises `ConnectionError` → triggers rule-based fallback |
+
+Both real clients expose `generate()` and `generate_json()` (with markdown code-fence stripping before JSON parsing). The factory `get_llm_client()` is a singleton; `is_llm_available()` reports whether a live LLM is configured.
+
+### 2. Strategic Recommendation Engine (`analyzer/ai/recommendation_engine.py`)
+
+Builds a structured project brief (project inputs + market analysis + competitors + risk scores) via `_build_project_context()`, then asks the LLM to act as a senior business strategy consultant.
+
+**Output schema per recommendation:** `{category, priority, title, description, expected_impact, timeline}`
+
+- Categories: Strategy, Financial, Market, Technology, Operations, Risk, Growth, Compliance
+- Priorities: Critical, High, Medium, Low
+- Timelines: Immediate (0-30 days), Short-term (1-3 months), Medium-term (3-6 months), Long-term (6-12 months)
+
+**Fallback:** a threshold-based generator keyed off risk sub-scores (>40 triggers high-priority actions) plus industry-specific compliance items (FinTech regulation, HealthTech HIPAA, AI/ML data strategy).
+
+### 3. Mitigation & Improvement Suggestion Engine (`analyzer/ai/mitigation_engine.py`)
+
+Generates a comprehensive mitigation plan per risk dimension with:
+
+| Field | Description |
+|-------|-------------|
+| area / strategy_name | Target dimension and named strategy |
+| action_items | 3-5 specific numbered actions |
+| resources_needed / cost_estimate | Required resources and rough cost |
+| timeline_days | Implementation duration estimate |
+| success_criteria | Measurable success definition |
+| risk_reduction | Expected score reduction (points) |
+
+Plus portfolio-level outputs: `executive_summary`, `quick_wins` (first 2 weeks), `long_term_initiatives` (3-6 month horizon), `dependencies`, and `overall_risk_trajectory` (Improving <30 / Stable / Deteriorating >60).
+
+**Fallback:** generates one mitigation card per dimension scoring >25, computing expected risk reduction as a fraction of current score.
+
+### 4. LangGraph Agent Workflow (`analyzer/ai/agent_workflow.py`)
+
+The agent is a compiled LangGraph `StateGraph` sharing an `AgentState` TypedDict across five sequential nodes:
+
+```
+                    ┌─────────────────────┐
+                    │   context_gather    │  Load project + build LLM brief
+                    └──────────┬──────────┘
+                               v
+                    ┌─────────────────────┐
+                    │    risk_analysis    │  LLM key findings + trajectory
+                    └──────────┬──────────┘
+                               v
+                    ┌─────────────────────┐
+                    │ strategic_recommend │  5-8 tailored recommendations
+                    └──────────┬──────────┘
+                               v
+                    ┌─────────────────────┐
+                    │ mitigation_planning │  Per-dimension mitigation plan
+                    └──────────┬──────────┘
+                               v
+                    ┌─────────────────────┐
+                    │      synthesis      │  Go/no-go decision synthesis
+                    └──────────┬──────────┘
+                               v
+                              END
+```
+
+**Synthesis output:** `overall_assessment`, `go_no_go_recommendation` (Strong Go / Conditional Go / Proceed with Caution / Not Recommended), `top_3_priorities`, `expected_outcome`, `confidence_level`.
+
+Go/no-go thresholds (rule-based path): overall risk `< 25` Strong Go, `< 50` Conditional Go, `< 75` Proceed with Caution, `>= 75` Not Recommended.
+
+Every phase records errors into shared state instead of aborting; if LangGraph is unavailable or the graph invocation fails, `run_agent_analysis()` executes the same pipeline sequentially through `_fallback_analysis()`.
+
+### 5. Persistence & UI
+
+Each run is persisted as an `AIRecommendation` row (source, provider, timing, all payloads). Results are presented on the **AI Analysis** page (`templates/analyzer/ai_analysis.html`) with a nav entry added to `base.html`. A POST to *Run AI Analysis* re-executes the workflow; a JSON API variant is also exposed (see [URL Routes](#url-routes)).
+
+### 6. Configuration
+
+Set at least one API key in your environment (or in Render's environment variables):
+
+```bash
+# Option A - Google Gemini (recommended free tier)
+export GEMINI_API_KEY="your-gemini-api-key"
+
+# Option B - OpenAI
+export OPENAI_API_KEY="sk-..."
+export OPENAI_MODEL="gpt-4o-mini"   # optional override
+```
+
+Without keys the app still works end-to-end using the rule-based engines — results are labeled `Rule-Based Engine` as the provider.
+
+---
+
 ## Project Showcase
 
 <div align="center">
@@ -502,6 +647,21 @@ The app works without trained models (uses fallback generator), but you can trai
 ```bash
 python manage.py train_ml --samples 2000
 ```
+
+### Optional: Enable AI Strategic Analysis (Milestone 3)
+
+The AI Analysis page works without any keys (rule-based fallback), but for LLM-powered analysis set at least one provider key:
+
+```bash
+# Google Gemini (free tier available)
+export GEMINI_API_KEY="your-gemini-api-key"
+
+# or OpenAI
+export OPENAI_API_KEY="sk-..."
+export OPENAI_MODEL="gpt-4o-mini"   # optional
+```
+
+On Render, add these as environment variables in the service settings.
 
 ### Optional: Create Admin Account
 
@@ -576,6 +736,8 @@ services:
       - key: DEBUG (false)
       - key: ALLOWED_HOSTS (*)
       - key: WEB_CONCURRENCY (1)
+      - key: GEMINI_API_KEY (set manually, optional)
+      - key: OPENAI_API_KEY (set manually, optional)
 ```
 
 ### Free-Tier Notes
@@ -605,8 +767,15 @@ DJANGO/
 │   │       └── train_ml.py       # Train ML models from synthetic data
 │   ├── templatetags/
 │   │   └── currency_filters.py   # Currency formatting template filters
+│   ├── ai/                       # Milestone 3: AI strategic analysis modules
+│   │   ├── __init__.py           # Public exports (engines + workflow builder)
+│   │   ├── llm_client.py         # Gemini / OpenAI / Fallback LLM clients
+│   │   ├── recommendation_engine.py  # Strategic recommendations (+ rule fallback)
+│   │   ├── mitigation_engine.py  # Mitigation & improvement plan engine
+│   │   └── agent_workflow.py     # LangGraph multi-phase agent workflow
 │   ├── migrations/               # Database migrations
-│   ├── models.py                 # Project, MarketAnalysis, Competitor, RiskAssessment
+│   ├── models.py                 # Project, MarketAnalysis, Competitor,
+│   │                             # RiskAssessment, AIRecommendation
 │   ├── views.py                  # All views + risk scoring + recommendation engines
 │   ├── forms.py                  # ProjectForm (ModelForm)
 │   ├── urls.py                   # App URL patterns
@@ -627,7 +796,8 @@ DJANGO/
 │       ├── dashboard.html        # Project dashboard
 │       ├── project_input.html    # Create/edit project + market/competitor display
 │       ├── risk_assessment.html  # Risk score visualization
-│       └── recommendations.html  # Recommendations display
+│       ├── recommendations.html  # Recommendations display
+│       └── ai_analysis.html      # Milestone 3: AI strategic analysis page
 ├── screenshots/                  # UI screenshots (5 images)
 ├── render.yaml                   # Render deployment blueprint
 ├── build.sh                      # Render build script
@@ -649,6 +819,9 @@ DJANGO/
 | `/project-input/` | `project_input` | `project_input` | Create/edit project, view market & competitor analysis |
 | `/project/<id>/risk/` | `risk_assessment` | `risk_assessment` | Risk assessment with charts and scores |
 | `/project/<id>/recommendations/` | `recommendations` | `recommendations` | Prioritized recommendations |
+| `/project/<id>/ai-analysis/` | `ai_analysis` | `ai_analysis` | AI strategic analysis page (Gemini/OpenAI/LangGraph) |
+| `/project/<id>/ai-analysis/run/` | `run_ai_analysis` | `run_ai_analysis` | Run the LangGraph agent workflow (POST) |
+| `/api/project/<id>/ai-analysis/` | `api_ai_analysis` | `api_ai_analysis` | JSON API variant of the agent workflow (POST) |
 | `/project/<id>/delete/` | `project_delete` | `project_delete` | Delete project (POST only) |
 | `/admin/` | Django admin | -- | Admin panel for CRUD operations |
 
