@@ -44,7 +44,8 @@ class MitigationEngine:
             project_context = _build_project_context(project)
             prompt = f"{MITIGATION_PLAN_PROMPT}\n\nProject Context:\n{project_context}"
             result = self.client.generate_json(prompt, temperature=0.4)
-            if isinstance(result, dict) and 'executive_summary' in result:
+            result = self._normalize_schema(result)
+            if isinstance(result, dict) and result.get('mitigations'):
                 result['source'] = 'ai'
                 result['provider'] = self._get_provider_name()
                 return result
@@ -52,6 +53,15 @@ class MitigationEngine:
         except Exception as e:
             logger.warning(f"AI mitigation plan failed: {e}, using fallback")
             return self._generate_rule_based_plan(project)
+
+    def _normalize_schema(self, result: Dict[str, Any]) -> Dict[str, Any]:
+        if not isinstance(result, dict):
+            return {}
+        for alt_key in ('mitigation_plan', 'mitigation_items', 'plans', 'strategies'):
+            if not result.get('mitigations') and isinstance(result.get(alt_key), list):
+                result['mitigations'] = result.pop(alt_key)
+                break
+        return result
 
     def _get_provider_name(self) -> str:
         from .llm_client import GeminiClient, OpenAIClient

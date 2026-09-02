@@ -150,17 +150,17 @@
     </tr>
     <tr>
         <td class="info-label">Budget</td>
-        <td>{{ project.budget|floatformat:2 }} ({{ project.get_currency_display }})</td>
+        <td>{{ project.budget|floatformat:2 }} ({{ project.get_currency_display|pdf_safe }})</td>
         <td class="info-label">Created</td>
         <td>{{ project.created_at|date:"M d, Y" }}</td>
     </tr>
     <tr>
         <td class="info-label">Target Market</td>
-        <td colspan="3">{{ project.target_market }}</td>
+        <td colspan="3">{{ project.target_market|pdf_safe }}</td>
     </tr>
     <tr>
         <td class="info-label">Description</td>
-        <td colspan="3">{{ project.description }}</td>
+        <td colspan="3">{{ project.description|pdf_safe }}</td>
     </tr>
 </table>
 
@@ -168,40 +168,49 @@
 <h2>2. Market Analysis</h2>
 <table>
     <tr>
-        <td align="center">
+        <td align="center" width="25%">
             <div class="metric-label">TOTAL ADDRESSABLE MARKET (TAM)</div>
-            <div class="big-number">{{ market_analysis.tam|currency_format:project.currency }}</div>
+            <div class="big-number">{{ market_analysis.tam|currency_pdf:project.currency }}</div>
         </td>
-        <td align="center">
+        <td align="center" width="25%">
             <div class="metric-label">SERVICEABLE MARKET (SAM)</div>
-            <div class="big-number">{{ market_analysis.sam|currency_format:project.currency }}</div>
+            <div class="big-number">{{ market_analysis.sam|currency_pdf:project.currency }}</div>
         </td>
-        <td align="center">
+        <td align="center" width="25%">
             <div class="metric-label">OBTAINABLE MARKET (SOM)</div>
-            <div class="big-number">{{ market_analysis.som|currency_format:project.currency }}</div>
+            <div class="big-number">{{ market_analysis.som|currency_pdf:project.currency }}</div>
         </td>
-        <td align="center">
+        <td align="center" width="25%">
             <div class="metric-label">ANNUAL GROWTH RATE</div>
             <div class="big-number">{{ market_analysis.growth_rate }}%</div>
         </td>
     </tr>
 </table>
 
+{% if trend_items %}
 <h3>Market Trend (last {{ trend_items|length }} periods)</h3>
-<table>
+<table style="table-layout: fixed;">
     <tr>
-        <th>Period</th>
-        {% for period, value in trend_items %}
-        <th>{{ period }}</th>
-        {% endfor %}
+        <th width="20%">Period</th>
+        <th width="30%">Market Value</th>
+        <th width="20%">Period</th>
+        <th width="30%">Market Value</th>
     </tr>
+    {% for left, right in trend_rows %}
     <tr>
-        <td><strong>Value</strong></td>
-        {% for period, value in trend_items %}
-        <td>{{ value|currency_format:project.currency }}</td>
-        {% endfor %}
+        <td><strong>{{ left.0 }}</strong></td>
+        <td>{{ left.1|currency_pdf:project.currency }}</td>
+        {% if right.0 %}
+        <td><strong>{{ right.0 }}</strong></td>
+        <td>{{ right.1|currency_pdf:project.currency }}</td>
+        {% else %}
+        <td>&nbsp;</td>
+        <td>&nbsp;</td>
+        {% endif %}
     </tr>
+    {% endfor %}
 </table>
+{% endif %}
 {% endif %}
 
 {% if competitors %}
@@ -221,7 +230,7 @@
         <td><strong>{{ comp.name }}</strong></td>
         <td>{{ comp.get_position_display }}</td>
         <td>{{ comp.market_share }}%</td>
-        <td>{{ comp.funding|currency_format:project.currency }}</td>
+        <td>{{ comp.funding|currency_pdf:project.currency }}</td>
         <td>{{ comp.founded_year }}</td>
     </tr>
     {% endfor %}
@@ -240,7 +249,7 @@
         <td>Market Risk</td>
         <td>{{ risk.market_risk }}/100</td>
         <td>
-            <table class="score-bar" style="width: 90mm; border-collapse: collapse;">
+            <table class="score-bar" style="width: 100%; border-collapse: collapse;">
                 <tr>
                     {% if risk.market_risk > 0 %}
                     <td class="score-fill" style="width:{{ risk.market_risk }}%; background-color: {% if risk.market_risk > 50 %}#ef4444{% elif risk.market_risk > 25 %}#eab308{% else %}#10b981{% endif %};">&nbsp;</td>
@@ -254,7 +263,7 @@
         <td>Financial Risk</td>
         <td>{{ risk.financial_risk }}/100</td>
         <td>
-            <table class="score-bar" style="width: 90mm; border-collapse: collapse;">
+            <table class="score-bar" style="width: 100%; border-collapse: collapse;">
                 <tr>
                     {% if risk.financial_risk > 0 %}
                     <td class="score-fill" style="width:{{ risk.financial_risk }}%; background-color: {% if risk.financial_risk > 50 %}#ef4444{% elif risk.financial_risk > 25 %}#eab308{% else %}#10b981{% endif %};">&nbsp;</td>
@@ -268,7 +277,7 @@
         <td>Competitive Risk</td>
         <td>{{ risk.competitive_risk }}/100</td>
         <td>
-            <table class="score-bar" style="width: 90mm; border-collapse: collapse;">
+            <table class="score-bar" style="width: 100%; border-collapse: collapse;">
                 <tr>
                     {% if risk.competitive_risk > 0 %}
                     <td class="score-fill" style="width:{{ risk.competitive_risk }}%; background-color: {% if risk.competitive_risk > 50 %}#ef4444{% elif risk.competitive_risk > 25 %}#eab308{% else %}#10b981{% endif %};">&nbsp;</td>
@@ -282,7 +291,7 @@
         <td>Operational Risk</td>
         <td>{{ risk.operational_risk }}/100</td>
         <td>
-            <table class="score-bar" style="width: 90mm; border-collapse: collapse;">
+            <table class="score-bar" style="width: 100%; border-collapse: collapse;">
                 <tr>
                     {% if risk.operational_risk > 0 %}
                     <td class="score-fill" style="width:{{ risk.operational_risk }}%; background-color: {% if risk.operational_risk > 50 %}#ef4444{% elif risk.operational_risk > 25 %}#eab308{% else %}#10b981{% endif %};">&nbsp;</td>
@@ -300,14 +309,14 @@
         <td width="50%">
             <div class="swot-strength"><strong>Strengths</strong>
             {% for item in risk.swot.strengths %}
-            <p><strong>{{ item.title }}</strong><br>{{ item.detail }}</p>
+            <p><strong>{{ item.title|pdf_safe }}</strong><br>{{ item.detail|pdf_safe }}</p>
             {% endfor %}
             </div>
         </td>
         <td width="50%">
             <div class="swot-weakness"><strong>Weaknesses</strong>
             {% for item in risk.swot.weaknesses %}
-            <p><strong>{{ item.title }}</strong><br>{{ item.detail }}</p>
+            <p><strong>{{ item.title|pdf_safe }}</strong><br>{{ item.detail|pdf_safe }}</p>
             {% endfor %}
             </div>
         </td>
@@ -316,14 +325,14 @@
         <td width="50%">
             <div class="swot-opportunity"><strong>Opportunities</strong>
             {% for item in risk.swot.opportunities %}
-            <p><strong>{{ item.title }}</strong><br>{{ item.detail }}</p>
+            <p><strong>{{ item.title|pdf_safe }}</strong><br>{{ item.detail|pdf_safe }}</p>
             {% endfor %}
             </div>
         </td>
         <td width="50%">
             <div class="swot-threat"><strong>Threats</strong>
             {% for item in risk.swot.threats %}
-            <p><strong>{{ item.title }}</strong><br>{{ item.detail }}</p>
+            <p><strong>{{ item.title|pdf_safe }}</strong><br>{{ item.detail|pdf_safe }}</p>
             {% endfor %}
             </div>
         </td>
@@ -336,7 +345,7 @@
     <span class="tag">{{ rec.category }}</span>
     <span class="tag">{{ rec.priority }}</span>
     <div class="rec-title">{{ forloop.counter }}. {{ rec.title }}</div>
-    <div>{{ rec.description }}</div>
+    <div>{{ rec.description|pdf_safe }}</div>
 </div>
 {% endfor %}
 {% endif %}

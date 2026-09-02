@@ -131,7 +131,12 @@ class AIRecommendationEngine:
             project_context = _build_project_context(project)
             prompt = f"{STRATEGIC_RECOMMENDATION_PROMPT}\n\nProject Data:\n{project_context}"
             result = self.client.generate_json(prompt, temperature=0.6)
-            if isinstance(result, list):
+            if isinstance(result, dict):
+                for alt_key in ('recommendations', 'items', 'strategies'):
+                    if isinstance(result.get(alt_key), list):
+                        result = result[alt_key]
+                        break
+            if isinstance(result, list) and result:
                 return {
                     'source': 'ai',
                     'provider': self._get_provider_name(),
@@ -151,7 +156,12 @@ class AIRecommendationEngine:
             project_context = _build_project_context(project)
             prompt = f"{MITIGATION_SUGGESTION_PROMPT}\n\nProject Data:\n{project_context}"
             result = self.client.generate_json(prompt, temperature=0.5)
-            if isinstance(result, dict) and 'mitigations' in result:
+            if isinstance(result, dict):
+                for alt_key in ('mitigation_plan', 'mitigation_items', 'plans', 'strategies'):
+                    if not isinstance(result.get('mitigations'), list) and isinstance(result.get(alt_key), list):
+                        result['mitigations'] = result.pop(alt_key)
+                        break
+            if isinstance(result, dict) and isinstance(result.get('mitigations'), list):
                 result['source'] = 'ai'
                 result['provider'] = self._get_provider_name()
                 return result

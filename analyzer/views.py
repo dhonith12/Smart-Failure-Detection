@@ -2,6 +2,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.http import JsonResponse, HttpResponse
 from django.views.decorators.http import require_POST
+from django.urls import reverse
 import json
 import time
 from .models import Project, MarketAnalysis, Competitor, RiskAssessment, AIRecommendation
@@ -94,8 +95,11 @@ def _create_risk_assessment(project):
     )
 
 
-def project_input(request):
-    explicit_project_id = request.GET.get('project_id')
+def project_input(request, project_id=None):
+    if project_id:
+        explicit_project_id = project_id
+    else:
+        explicit_project_id = request.GET.get('project_id')
     if explicit_project_id:
         project_id = explicit_project_id
     else:
@@ -118,7 +122,7 @@ def project_input(request):
                 messages.info(request, 'Predictions regenerated using dataset (offline mode).')
         except Exception as e:
             messages.error(request, f'Error regenerating predictions: {str(e)}')
-        return redirect(f'/project-input/?project_id={project.id}')
+        return redirect(f'{reverse("project_input")}?project_id={project.id}')
 
     if request.method == 'POST':
         if project:
@@ -139,7 +143,7 @@ def project_input(request):
             except Exception as e:
                 messages.warning(request, f'Project saved but prediction failed: {str(e)}')
 
-            return redirect(f'/project-input/?project_id={project.id}')
+            return redirect(f'{reverse("project_input")}?project_id={project.id}')
 
     market_analysis = None
     competitors = []
@@ -202,6 +206,16 @@ def _project_context(project):
     trend_items = []
     if market_analysis and market_analysis.trend_data:
         trend_items = list(market_analysis.trend_data.items())[-12:]
+
+    trend_rows = []
+    if trend_items:
+        half = (len(trend_items) + 1) // 2
+        left = trend_items[:half]
+        right = trend_items[half:]
+        for i in range(half):
+            r = right[i] if i < len(right) else (None, None)
+            trend_rows.append((left[i], r))
+
     return {
         'project': project,
         'market_analysis': market_analysis,
@@ -209,6 +223,7 @@ def _project_context(project):
         'risk': risk,
         'high_priority_count': high_priority_count,
         'trend_items': trend_items,
+        'trend_rows': trend_rows,
     }
 
 
@@ -237,12 +252,12 @@ def project_pdf(request, project_id):
     return response
 
 
+@require_POST
 def project_delete(request, project_id):
     project = get_object_or_404(Project, pk=project_id)
-    if request.method == 'POST':
-        name = project.name
-        project.delete()
-        messages.success(request, f'Project "{name}" deleted.')
+    name = project.name
+    project.delete()
+    messages.success(request, f'Project "{name}" deleted.')
     return redirect('dashboard')
 
 

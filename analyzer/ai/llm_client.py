@@ -1,9 +1,12 @@
 import os
 import json
+import time
 import logging
 from abc import ABC, abstractmethod
 
 logger = logging.getLogger(__name__)
+
+TRANSIENT_ERRORS = ('503', '429', 'UNAVAILABLE', 'RESOURCE_EXHAUSTED', 'overloaded')
 
 
 class BaseLLMClient(ABC):
@@ -18,29 +21,43 @@ class BaseLLMClient(ABC):
 
 class GeminiClient(BaseLLMClient):
     def __init__(self):
-        import google.generativeai as genai
+        from google import genai
+        from google.genai import types
         api_key = os.environ.get('GEMINI_API_KEY', '')
-        genai.configure(api_key=api_key)
-        self.model = genai.GenerativeModel(
-            model_name='gemini-1.5-flash',
-            generation_config=genai.GenerationConfig(
-                temperature=0.7,
-                top_p=0.9,
-                top_k=40,
-                max_output_tokens=4096,
-            ),
+        self._types = types
+        self.client = genai.Client(api_key=api_key)
+        self.model = os.environ.get('GEMINI_MODEL', 'gemini-3.6-flash')
+
+    def _generation_config(self, temperature: float, system_prompt: str = ""):
+        return self._types.GenerateContentConfig(
+            temperature=temperature,
+            top_p=0.9,
+            max_output_tokens=8192,
+            system_instruction=system_prompt if system_prompt else None,
         )
 
     def generate(self, prompt: str, system_prompt: str = "", temperature: float = 0.7) -> str:
-        try:
-            full_prompt = prompt
-            if system_prompt:
-                full_prompt = f"{system_prompt}\n\n{prompt}"
-            response = self.model.generate_content(full_prompt)
-            return response.text
-        except Exception as e:
-            logger.error(f"Gemini generation failed: {e}")
-            raise
+        last_error = None
+        for attempt in range(3):
+            try:
+                response = self.client.models.generate_content(
+                    model=self.model,
+                    contents=prompt,
+                    config=self._generation_config(temperature, system_prompt),
+                )
+                if response.text is None:
+                    raise ValueError('Gemini returned an empty response')
+                return response.text
+            except Exception as e:
+                last_error = e
+                if attempt < 2 and any(marker in str(e) for marker in TRANSIENT_ERRORS):
+                    wait = 2 ** (attempt + 1)
+                    logger.warning(f"Gemini transient error (attempt {attempt + 1}), retrying in {wait}s: {e}")
+                    time.sleep(wait)
+                    continue
+                logger.error(f"Gemini generation failed: {e}")
+                raise
+        raise last_error
 
     def generate_json(self, prompt: str, system_prompt: str = "", temperature: float = 0.5) -> dict:
         json_system = (
